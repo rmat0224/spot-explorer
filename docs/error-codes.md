@@ -21,7 +21,7 @@
 | `ROW_NOT_A_NUMBER` | 緯度・経度が数値でない |
 | `ROW_LAT_OUT_OF_RANGE` | 緯度が -90〜90 の範囲外 |
 | `ROW_LNG_OUT_OF_RANGE` | 経度が -180〜180 の範囲外 |
-| `ROW_DUPLICATE_IN_FILE` | ファイル内に同一内容の行がある |
+| `ROW_DUPLICATE_IN_FILE` | 先行する行と同一内容（前後の空白を除いた全列一致）。最初の行は取り込まれる |
 
 ## API
 
