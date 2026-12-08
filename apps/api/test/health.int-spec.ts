@@ -2,8 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
-import { AppModule } from '../src/app.module.js';
-import { startPostgis } from './support/postgis.js';
+import { AppModule } from '../src/app.module.ts';
+import { startPostgis } from './support/postgis.ts';
 
 describe('GET /health', () => {
   let container: StartedPostgreSqlContainer;
