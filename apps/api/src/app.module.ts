@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { HealthController } from './health/health.controller.js';
+import { HealthController } from './health/health.controller.ts';
 
 @Module({
   imports: [
