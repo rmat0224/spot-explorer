@@ -28,6 +28,8 @@
 | [0006](docs/decisions/0006-tech-stack-and-dev-foundation.md) | 技術選定と開発基盤 |
 | [0007](docs/decisions/0007-i18n.md) | 多言語化の方針 |
 
+実装の作業単位とテストリストは [docs/construction](docs/construction/) にあります。
+
 ### リポジトリのハッシュ方式
 
 Git の SHA-256 形式を検討したが、Git クライアント（Fork 等）が対応しておらず開けないことを確認したため、
