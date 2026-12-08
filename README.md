@@ -6,7 +6,46 @@
 
 ## 環境構築
 
+| 必要なもの | バージョン | 用途 |
+|---|---|---|
+| Docker（Docker Compose v2 を含む） | 最新版 | アプリ一式の起動 |
+| Node.js | 24 系（`.node-version`） | 開発・テストを手元で行う場合のみ |
+| pnpm | 10 系（`package.json` の `packageManager`。`corepack enable` で有効化） | 同上 |
+
+API キーなどの設定は不要です。`.env` がなくても既定値で起動します。
+値を変えたい場合のみ、`.env.example` を `.env` にコピーして編集してください。
+
 ## 実行手順
+
+```bash
+docker compose up
+```
+
+| URL | 内容 |
+|---|---|
+| http://localhost:3000 | 画面 |
+| http://localhost:3001/health | API のヘルスチェック |
+
+起動の確認を自動で行う場合は、スモークテストを実行します（全サービスが正常になるまで待ち、応答を確認します）。
+
+```bash
+bash scripts/smoke.sh
+```
+
+### 開発・テスト
+
+```bash
+corepack enable
+pnpm install
+pnpm lint        # ESLint
+pnpm typecheck   # 型チェック
+pnpm test        # 単体テスト + 結合テスト（Testcontainers で PostGIS を起動するため Docker が必要）
+```
+
+### 社内プロキシ等で追加の CA 証明書が必要な場合
+
+Docker のビルド中に依存パッケージを取得できない場合は、CA 証明書をビルドのシークレット `extra_ca` として渡せます
+（指定しなければ何もしません）。`docker-compose.override.yml` などで、各サービスの `build.secrets` に `extra_ca` を追加してください。
 
 ## 使用した主要ライブラリとその選定理由
 
