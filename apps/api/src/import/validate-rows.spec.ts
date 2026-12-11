@@ -76,6 +76,11 @@ describe('validateRows', () => {
     expect(codesOf([row(2, { lat: '35.0' }), row(3, { lat: '35.00' })])).toEqual([]);
   });
 
+  it('NUL 文字を含む値は、DB に保存できないため ROW_INVALID_CHARACTER', () => {
+    expect(codesOf([row(2, { name: 'A\u0000B' })])).toEqual(['ROW_INVALID_CHARACTER']);
+    expect(codesOf([row(2, { address: 'C\u0000' })])).toEqual(['ROW_INVALID_CHARACTER']);
+  });
+
   it('エラーには行番号と元の行を残す', () => {
     const result = validateRows([row(7, { lat: 'abc' })], 5);
 
