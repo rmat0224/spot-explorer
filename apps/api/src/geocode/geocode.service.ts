@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { AppException } from '../errors/app-exception.ts';
 import { ErrorCode } from '../errors/error-codes.ts';
 import { cacheKey, roundCoordinate } from './coordinate-key.ts';
@@ -17,6 +17,7 @@ const LANGUAGE = 'ja';
 
 @Injectable()
 export class GeocodeService implements OnModuleDestroy {
+  private readonly logger = new Logger(GeocodeService.name);
   private readonly gate: LatestOnlyGate;
 
   constructor(
@@ -47,8 +48,11 @@ export class GeocodeService implements OnModuleDestroy {
       .catch((error: unknown) => {
         throw toAppException(error);
       });
-    // 「住所なし」も結果としてキャッシュする。エラーはキャッシュしない
-    await this.cache.set(key, address, this.geocoder.cacheTtlMs);
+    // 「住所なし」も結果としてキャッシュする。エラーはキャッシュしない。
+    // キャッシュは高速化のためのものなので、保存に失敗しても取得できた住所は返す（座標はログに出さない）
+    await this.cache.set(key, address, this.geocoder.cacheTtlMs).catch((error: unknown) => {
+      this.logger.error('住所のキャッシュへの保存に失敗', error instanceof Error ? error.stack : String(error));
+    });
     return { address, lat, lng };
   }
 }
