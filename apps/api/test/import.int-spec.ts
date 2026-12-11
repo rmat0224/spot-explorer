@@ -112,10 +112,20 @@ describe('取り込み処理', () => {
     expect(saved).toEqual({ status: 'failed', error_code: 'IMPORT_UNEXPECTED' });
   });
 
-  it('致命的エラーの回は、スキップ件数を 0 とする（行をスキップしたわけではないため）', async () => {
+  it('有効行が 0 件の回は、全行をスキップした件数として記録する（import_errors の件数と一致させる）', async () => {
     const run = await service.run(await csv('fatal-skip.csv', `${HEADER}\nA,B,abc,1,C\nD,E,abc,1,F\n`));
 
-    expect(run).toMatchObject({ status: 'failed', errorCode: 'IMPORT_NO_VALID_ROWS', totalRows: 2, importedRows: 0, skippedRows: 0 });
+    expect(run).toMatchObject({ status: 'failed', errorCode: 'IMPORT_NO_VALID_ROWS', totalRows: 2, importedRows: 0, skippedRows: 2 });
+    const [{ n }] = await db.query('SELECT count(*)::int AS n FROM import_errors WHERE import_run_id = $1', [run.id]);
+    expect(n).toBe(2);
+  });
+
+  it('入れ替え中の想定外の例外で失敗した回は、行をスキップしたわけではないためスキップ件数を 0 とする', async () => {
+    vi.spyOn(service, 'insertSpots').mockRejectedValueOnce(new Error('boom'));
+
+    const run = await service.run(SEED_CSV);
+
+    expect(run).toMatchObject({ status: 'failed', errorCode: 'IMPORT_UNEXPECTED', totalRows: 200, skippedRows: 0 });
   });
 
   it('NUL 文字を含む行はスキップされ、元の行は保存できる形に置き換えて記録される', async () => {

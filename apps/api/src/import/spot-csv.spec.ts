@@ -76,6 +76,14 @@ describe('parseSpotCsv', () => {
     expect(result.ok && result.rows[0]?.fields.name).toBe('カフェ "ABC" 店');
   });
 
+  it('閉じクォートの後ろに文字が続く値も、値として解析する（ファイル全体を失敗にしない）', () => {
+    const result = parseSpotCsv(encode(`${HEADER}\n"カフェ"ABC,B,1,2,C\nD,E,3,4,F\n`));
+
+    expect(result.ok && result.rows.map((row) => row.fields.name)).toEqual(['"カフェ"ABC', 'D']);
+  });
+
+  // 行単位でスキップする（skip_records_with_error）と、閉じていないクォート以降の有効な行が
+  // 黙って失われることを確認したため、ファイル全体を致命的エラーとする
   it('クォートが閉じていない場合は、以降の行を区切れないため IMPORT_CSV_MALFORMED', () => {
     const result = parseSpotCsv(encode(`${HEADER}\n"A,B,1,2,C\nD,E,3,4,F\n`));
 
