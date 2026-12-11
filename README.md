@@ -94,10 +94,10 @@ pnpm --filter web dev            # 画面: http://localhost:3000（別のター�
 ### スマートフォンで確認する（同じ Wi-Fi から）
 
 PC とスマートフォンを同じネットワークにつなぎ、スマートフォンのブラウザで `http://<PC の IP アドレス>:3000` を開きます。
-PC の IP アドレスは、Mac なら `ipconfig getifaddr en0`、Windows なら `ipconfig`（IPv4 アドレス）で確認できます。
+PC の IP アドレスは、`pnpm --filter web dev` の起動時に `Network:` として表示されます。Mac なら `ipconfig getifaddr en0`（何も出ないときは `en1`）、Windows なら `ipconfig`（IPv4 アドレス）でも確認できます。
 
 - `docker compose up` で起動している場合も、`pnpm --filter web dev` で起動している場合も、同じ URL で開けます（`next dev` は起動時に `Network:` として表示します）
-- `pnpm --filter web dev` のホットリロードも効きます。Next.js は localhost 以外からの開発用のリソースを既定で拒否するため、`next.config.ts` の `allowedDevOrigins` で、`192.168.*.*`・`10.*.*.*`・`*.local` を許可しています
+- `pnpm --filter web dev` のホットリロードも効きます。Next.js は localhost 以外からの開発用のリソースを既定で拒否するため、`next.config.ts` の `allowedDevOrigins` で、`192.168.*.*`・`10.*.*.*`・`172.*.*.*`（iPhone のテザリングを含む）・`*.local` を許可しています
 - API は画面のサーバーが中継するため、スマートフォンから API に直接つなぐ必要はありません
 - 初回は、PC のファイアウォールが接続を許可するか確認してくることがあります
 - **「現在地」ボタンと参照 ID のコピーは、この方法では動きません**。ブラウザの位置情報とクリップボードは、HTTPS か localhost でしか使えないためです（「現在地」を押すと、許可されていない旨のトーストが出ます）
