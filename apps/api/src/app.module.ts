@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { InitialSchema1765400000000 } from './database/migrations/1765400000000-initial-schema.ts';
 import { HealthController } from './health/health.controller.ts';
+import { ImportRun } from './import/import-run.entity.ts';
+import { ImportModule } from './import/import.module.ts';
 
 @Module({
   imports: [
@@ -9,8 +12,14 @@ import { HealthController } from './health/health.controller.ts';
       useFactory: () => ({
         type: 'postgres',
         url: process.env.DATABASE_URL,
+        entities: [ImportRun],
+        migrations: [InitialSchema1765400000000],
+        // 起動時にマイグレーションを適用する（スキーマはマイグレーションだけで管理する）
+        migrationsRun: true,
+        synchronize: false,
       }),
     }),
+    ImportModule,
   ],
   controllers: [HealthController],
 })
