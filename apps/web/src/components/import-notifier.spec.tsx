@@ -61,7 +61,7 @@ describe("ImportNotifier（取り込み結果のトースト）", () => {
     await renderNotifier();
 
     expect(await screen.findByText(/最新データの取り込みに失敗しました/)).toBeTruthy();
-    expect(screen.getByText(messages.ui.importDetail("IMPORT_HEADER_INVALID", "ref-123"))).toBeTruthy();
+    expect(screen.getByText(messages.ui.errorDetail("IMPORT_HEADER_INVALID", "ref-123"))).toBeTruthy();
   });
 
   it("コピーボタンを押すと、参照 ID をクリップボードに書き込む", async () => {
