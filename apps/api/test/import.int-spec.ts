@@ -20,6 +20,10 @@ describe('取り込み処理', () => {
     await writeFile(path, content);
     return path;
   };
+  const replaceAllWith = async (rows: number): Promise<void> => {
+    const body = Array.from({ length: rows }, (_, i) => `S${i},B,35,139,C`).join('\n');
+    await service.run(await csv(`seed-${rows}.csv`, `${HEADER}\n${body}\n`));
+  };
   const count = async (table: string): Promise<number> =>
     Number((await db.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n);
 
@@ -106,6 +110,48 @@ describe('取り込み処理', () => {
     expect(await count('spots')).toBe(200);
     const [saved] = await db.query('SELECT status, error_code FROM import_runs WHERE id = $1', [run.id]);
     expect(saved).toEqual({ status: 'failed', error_code: 'IMPORT_UNEXPECTED' });
+  });
+
+  it('致命的エラーの回は、スキップ件数を 0 とする（行をスキップしたわけではないため）', async () => {
+    const run = await service.run(await csv('fatal-skip.csv', `${HEADER}\nA,B,abc,1,C\nD,E,abc,1,F\n`));
+
+    expect(run).toMatchObject({ status: 'failed', errorCode: 'IMPORT_NO_VALID_ROWS', totalRows: 2, importedRows: 0, skippedRows: 0 });
+  });
+
+  it('NUL 文字を含む行はスキップされ、元の行は保存できる形に置き換えて記録される', async () => {
+    const run = await service.run(await csv('nul.csv', `${HEADER}\nA,B,35,139,C\nD\u0000,E,35,139,F\n`));
+
+    expect(run).toMatchObject({ status: 'partially_succeeded', importedRows: 1, skippedRows: 1 });
+    const [error] = await db.query('SELECT raw_row, reason_code FROM import_errors WHERE import_run_id = $1', [run.id]);
+    expect(error).toEqual({ raw_row: 'D\uFFFD,E,35,139,F', reason_code: 'ROW_INVALID_CHARACTER' });
+  });
+
+  describe('取り込みの記録の書き込みに失敗した場合', () => {
+    type Recordable = { record: (...args: unknown[]) => Promise<unknown> };
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('入れ替えが成功していれば、結果は succeeded のまま返り、例外は外に出ない', async () => {
+      await replaceAllWith(1);
+      const spy = vi.spyOn(service as unknown as Recordable, 'record').mockRejectedValueOnce(new Error('db down'));
+
+      const run = await service.run(SEED_CSV);
+
+      expect(spy).toHaveBeenCalled();
+      expect(run).toMatchObject({ status: 'succeeded', importedRows: 200 });
+      expect(await count('spots')).toBe(200);
+    });
+
+    it('失敗の記録も書き込めなくても、例外は外に出ない（アプリの起動を止めない）', async () => {
+      const spy = vi
+        .spyOn(service as unknown as Recordable, 'record')
+        .mockRejectedValue(new Error('db down'));
+
+      const run = await service.run(join(dir, 'missing.csv'));
+
+      expect(run).toMatchObject({ status: 'failed', errorCode: 'IMPORT_FILE_UNREADABLE' });
+    });
   });
 
   it('ファイルのハッシュ値・件数・開始と終了の時刻が記録される', async () => {
