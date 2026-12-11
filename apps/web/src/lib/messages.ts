@@ -11,7 +11,7 @@ export const messages = {
     searching: "検索中…",
     resultCount: (count: number) => `${count} 件`,
     noResults: "この範囲にスポットはありません",
-    widenRadius: (km: number) => `半径を ${km} km に広げる`,
+    widenRadius: (radius: string) => `半径を ${radius} に広げる`,
     truncated: (max: number) => `近い順に ${max} 件を表示しています（範囲内にさらにスポットがあります）`,
     searchFailed: "検索に失敗しました",
     mapUnavailable: "地図を表示できません（ネットワークや広告ブロッカーの影響の可能性があります）。検索とリストは利用できます",
