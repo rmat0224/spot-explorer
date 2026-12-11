@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * E2E（ADR-0006: 主要な流れ 1 本）。docker compose で起動したアプリに対して実行する。
+ * E2E（ADR-0006: 主要な流れの 2 シナリオと、ダークモードの表示の確認）。docker compose で起動したアプリに対して実行する。
  * 逆ジオコーディングは外部に依存しないテスト用の取得元（GEOCODER=fixed）を前提とする。
  *
  * 手元の環境に合わせて、次の環境変数で上書きできる（CI では不要）。

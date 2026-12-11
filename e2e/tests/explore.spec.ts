@@ -61,3 +61,20 @@ test("範囲内にスポットがなければ、半径を広げる操作を促�
   await expect(page.getByText("この範囲にスポットはありません")).toBeVisible();
   await expect(page.getByRole("button", { name: "半径を 5 km に広げる" })).toBeVisible();
 });
+
+test("OS がダークモードでも、ライト表示のまま文字が読める（地図のスタイルがライト用のため）", async ({ page }) => {
+  const textColorOf = async (scheme: "light" | "dark") => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    await openListIfCollapsed(page);
+    const name = page.getByTestId("spot-name").first();
+    await expect(name).toContainText("東京駅");
+    return name.evaluate((element) => getComputedStyle(element).color);
+  };
+
+  const light = await textColorOf("light");
+  const dark = await textColorOf("dark");
+
+  // 白いパネルの上の文字が、ダークモード用の明るい色に変わらない
+  expect(dark).toBe(light);
+});
