@@ -2,7 +2,8 @@
 # .env がなくても動くよう、すべての設定に既定値を持たせている（.env.example を参照）。
 services:
   db:
-    image: postgis/postgis:17-3.5
+    # 公式の postgis/postgis は amd64 版しかないため、arm64 版もあるイメージをダイジェストで固定して使う（ADR-0006）
+    image: imresamu/postgis:17-3.6@sha256:ad502214bf88d074cbed19315c7b846b612e20dff0fcd8cc91bdf0f92f636b2d
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-spot}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-spot}
