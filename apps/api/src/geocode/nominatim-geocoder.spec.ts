@@ -33,6 +33,18 @@ describe('NominatimGeocoder', () => {
     expect(new Headers(init?.headers).get('user-agent')).toBe('spot-explorer (contact)');
   });
 
+  it.each([
+    ['https://nominatim.example', '/reverse'],
+    ['https://geo.example/nominatim', '/nominatim/reverse'],
+    ['https://geo.example/nominatim/', '/nominatim/reverse'],
+  ])('接続先のパスを保ったまま /reverse を問い合わせる（%s）', async (baseUrl, pathname) => {
+    fetchMock.mockResolvedValue(new Response(body('tokyo-station')));
+
+    await new NominatimGeocoder({ baseUrl, timeoutMs: 5_000 }).reverse({ lat: 35.6812, lng: 139.7671, language: 'ja' });
+
+    expect(new URL(String(fetchMock.mock.calls[0]![0])).pathname).toBe(pathname);
+  });
+
   it('User-Agent が未設定ならアプリ名のみを付ける', async () => {
     fetchMock.mockResolvedValue(new Response(body('tokyo-station')));
 

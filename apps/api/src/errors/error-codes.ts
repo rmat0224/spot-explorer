@@ -27,5 +27,8 @@ export const ErrorCode = {
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
+/** REQUEST_FAILED の固定の文言（docs/error-codes.md） */
+export const REQUEST_FAILED_MESSAGE = 'リクエストを処理できませんでした';
+
 export type ImportFatalCode = Extract<ErrorCode, `IMPORT_${string}`>;
 export type RowErrorCode = Extract<ErrorCode, `ROW_${string}`>;

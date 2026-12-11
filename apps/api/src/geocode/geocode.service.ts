@@ -1,9 +1,10 @@
-import { HttpStatus, Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { AppException } from '../errors/app-exception.ts';
-import { ErrorCode } from '../errors/error-codes.ts';
+import { CLIENT_CLOSED_REQUEST } from '../errors/client-closed.ts';
+import { ErrorCode, REQUEST_FAILED_MESSAGE } from '../errors/error-codes.ts';
 import { cacheKey, roundCoordinate } from './coordinate-key.ts';
 import { GEOCODE_CACHE, type GeocodeCache } from './geocode-cache.ts';
-import { LatestOnlyGate, SupersededError } from './latest-only-gate.ts';
+import { LatestOnlyGate, RequestAbortedError, SupersededError } from './latest-only-gate.ts';
 import type { ReverseGeocodeResponse } from './reverse-geocode.dto.ts';
 import {
   REVERSE_GEOCODER,
@@ -17,6 +18,7 @@ const LANGUAGE = 'ja';
 
 @Injectable()
 export class GeocodeService implements OnModuleDestroy {
+  private readonly logger = new Logger(GeocodeService.name);
   private readonly gate: LatestOnlyGate;
 
   constructor(
@@ -32,9 +34,14 @@ export class GeocodeService implements OnModuleDestroy {
 
   /**
    * キャッシュを先に確認し、当たらなければ呼び出し間隔を守って取得元に問い合わせる。
-   * clientId は、待機中のリクエストを置き換える単位（利用者ごと）
+   * clientId は、待機中のリクエストを置き換える単位（利用者ごと）。
+   * signal は、利用者がリクエストを中断したこと（接続が切れた等）を知らせる。待機中なら取得元に送らずに終える
    */
-  async reverse(input: { lat: number; lng: number }, clientId: string): Promise<ReverseGeocodeResponse> {
+  async reverse(
+    input: { lat: number; lng: number },
+    clientId: string,
+    signal?: AbortSignal,
+  ): Promise<ReverseGeocodeResponse> {
     const lat = roundCoordinate(input.lat);
     const lng = roundCoordinate(input.lng);
     const key = cacheKey({ provider: this.geocoder.id, lat, lng, language: LANGUAGE });
@@ -43,17 +50,23 @@ export class GeocodeService implements OnModuleDestroy {
     if (cached) return { address: cached.address, lat, lng };
 
     const address = await this.gate
-      .run(clientId, () => this.geocoder.reverse({ lat, lng, language: LANGUAGE }))
+      .run(clientId, () => this.geocoder.reverse({ lat, lng, language: LANGUAGE }), signal)
       .catch((error: unknown) => {
         throw toAppException(error);
       });
-    // 「住所なし」も結果としてキャッシュする。エラーはキャッシュしない
-    await this.cache.set(key, address, this.geocoder.cacheTtlMs);
+    // 「住所なし」も結果としてキャッシュする。エラーはキャッシュしない。
+    // キャッシュは高速化のためのものなので、保存に失敗しても取得できた住所は返す（座標はログに出さない）
+    await this.cache.set(key, address, this.geocoder.cacheTtlMs).catch((error: unknown) => {
+      this.logger.error('住所のキャッシュへの保存に失敗', error instanceof Error ? error.stack : String(error));
+    });
     return { address, lat, lng };
   }
 }
 
 const toAppException = (error: unknown): unknown => {
+  if (error instanceof RequestAbortedError) {
+    return new AppException(CLIENT_CLOSED_REQUEST, ErrorCode.REQUEST_FAILED, REQUEST_FAILED_MESSAGE);
+  }
   if (error instanceof SupersededError) {
     return new AppException(HttpStatus.CONFLICT, ErrorCode.GEOCODE_SUPERSEDED, error.message);
   }

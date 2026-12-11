@@ -1,4 +1,4 @@
-import { LatestOnlyGate, SupersededError } from './latest-only-gate.ts';
+import { LatestOnlyGate, RequestAbortedError, SupersededError } from './latest-only-gate.ts';
 
 describe('LatestOnlyGate（取得元への呼び出し間隔は全体で守り、置き換えは利用者ごと）', () => {
   beforeEach(() => {
@@ -82,5 +82,58 @@ describe('LatestOnlyGate（取得元への呼び出し間隔は全体で守り�
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(waiting).not.toHaveBeenCalled();
+  });
+
+  it('待機中に利用者が離れたら（中断）、取得元に送らずに終え、後ろの利用者を待たせない', async () => {
+    const gate = new LatestOnlyGate(1_000);
+    await gate.run('A', task('A1'));
+
+    const controller = new AbortController();
+    const abandoned = task('B1');
+    const forB = gate.run('B', abandoned, controller.signal);
+    const c = task('C1');
+    const forC = gate.run('C', c);
+
+    controller.abort();
+    await expect(forB).rejects.toBeInstanceOf(RequestAbortedError);
+
+    // B が抜けたため、C は前回の送信から 1 秒後（B の順番）に送られる
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(forC).resolves.toBe('C1');
+    expect(abandoned).not.toHaveBeenCalled();
+  });
+
+  it('すでに中断されたリクエストは、取得元に送らない', async () => {
+    const gate = new LatestOnlyGate(1_000);
+    const controller = new AbortController();
+    controller.abort();
+    const abandoned = task('1');
+
+    await expect(gate.run('A', abandoned, controller.signal)).rejects.toBeInstanceOf(RequestAbortedError);
+    expect(abandoned).not.toHaveBeenCalled();
+    // 送っていないため、次のリクエストは待たずに送られる
+    await expect(gate.run('B', task('2'))).resolves.toBe('2');
+  });
+
+  it('取得元に送った後の中断は、結果に影響しない（送った呼び出しは取り消せない）', async () => {
+    const gate = new LatestOnlyGate(1_000);
+    const controller = new AbortController();
+    const pending = gate.run('A', task('1'), controller.signal);
+    controller.abort();
+
+    await expect(pending).resolves.toBe('1');
+  });
+
+  it('置き換えられたリクエストを後から中断しても、置き換えた側のリクエストは残る', async () => {
+    const gate = new LatestOnlyGate(1_000);
+    await gate.run('A', task('1'));
+    const controller = new AbortController();
+    const second = gate.run('A', task('2'), controller.signal);
+    const third = gate.run('A', task('3'));
+    await expect(second).rejects.toBeInstanceOf(SupersededError);
+
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(third).resolves.toBe('3');
   });
 });

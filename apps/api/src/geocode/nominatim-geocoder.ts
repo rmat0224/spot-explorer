@@ -15,7 +15,8 @@ export class NominatimGeocoder implements ReverseGeocoder {
   constructor(private readonly options: Options) {}
 
   async reverse({ lat, lng, language }: { lat: number; lng: number; language: string }): Promise<string | null> {
-    const url = new URL('/reverse', this.options.baseUrl);
+    // 接続先のパス（自前の Nominatim を /nominatim などに置いた場合）を保つため、相対パスで解決する
+    const url = new URL('reverse', this.options.baseUrl.endsWith('/') ? this.options.baseUrl : `${this.options.baseUrl}/`);
     url.search = new URLSearchParams({
       format: 'jsonv2',
       lat: String(lat),
