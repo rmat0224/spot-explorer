@@ -64,6 +64,8 @@ export function useCenterAddress(center: LatLng, fetchAddress: FetchAddress, int
     throttle.current = created;
     return () => {
       created.cancel();
+      // 処理中の取得も中断する（ADR-0005。検索と同じ）
+      controller.current?.abort();
       throttle.current = null;
     };
   }, [intervalMs]);

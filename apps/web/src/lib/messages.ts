@@ -33,7 +33,11 @@ export const messages = {
       `データ ${total} 件中 ${skipped} 件を取り込めませんでした（不正な行をスキップしました）`,
     importFailed: (reason: string) =>
       `最新データの取り込みに失敗しました（${reason}）。前回取り込んだデータがあれば、そのデータを表示しています`,
+    errorCode: "エラーコード",
     referenceId: "参照 ID",
+    importDetail: (code: string | undefined, referenceId: string) =>
+      [code && `エラーコード: ${code}`, `参照 ID: ${referenceId}`].filter(Boolean).join(" ／ "),
+    copyFailed: "コピーできませんでした。参照 ID を手で控えてください",
     copy: "コピー",
     copied: "コピーしました",
   },
@@ -55,7 +59,7 @@ export const messages = {
     REQUEST_FAILED: "リクエストを処理できませんでした",
     INTERNAL_ERROR: "サーバーでエラーが発生しました",
     GEOCODE_SUPERSEDED: "より新しい住所の取得に置き換えられました",
-    GEOCODE_UPSTREAM_UNAVAILABLE: "住所を取得できませんでした",
+    GEOCODE_UPSTREAM_UNAVAILABLE: "住所の取得元でエラーが発生しました",
     GEOCODE_UPSTREAM_TIMEOUT: "住所の取得が時間切れになりました",
     API_UNAVAILABLE: "サーバーに接続できませんでした",
     API_TIMEOUT: "サーバーの応答が時間切れになりました",

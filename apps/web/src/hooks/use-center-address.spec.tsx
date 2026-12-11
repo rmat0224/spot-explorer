@@ -110,4 +110,20 @@ describe("useCenterAddress（地図の中心の住所）", () => {
     expect(fetchAddress.mock.calls.length).toBeLessThanOrEqual(4);
     expect(fetchAddress.mock.lastCall![0]).toEqual({ lat: 35.2, lng: 139 });
   });
+
+  it("アンマウントしたら、処理中の住所の取得を中断する", async () => {
+    let signal: AbortSignal | undefined;
+    const fetchAddress = vi.fn<FetchAddress>((_center, received) => {
+      signal = received;
+      return new Promise(() => undefined);
+    });
+    const { unmount } = setup(fetchAddress);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    unmount();
+
+    expect(signal?.aborted).toBe(true);
+  });
 });
