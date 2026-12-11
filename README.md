@@ -53,7 +53,7 @@ docker compose up
 ```bash
 bash scripts/smoke.sh            # 全サービスが正常になるまで待ち、取り込み件数・検索結果・住所・画面を確認する
 pnpm install && pnpm --filter e2e exec playwright install chromium
-pnpm --filter e2e test           # 画面の主要な流れ（PC・スマートフォン）。スモークテストで起動した状態で実行する
+pnpm --filter e2e test:e2e       # 画面の主要な流れ（PC・スマートフォン）。スモークテストで起動した状態で実行する
 ```
 
 スモークテストと E2E は、外部サービスに依存しないよう、逆ジオコーディングをテスト用の取得元（`GEOCODER=fixed`）にして起動します。
