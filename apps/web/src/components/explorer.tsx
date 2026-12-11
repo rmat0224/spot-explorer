@@ -7,6 +7,7 @@ import type { LatLng } from "@/lib/geo";
 import { messages } from "@/lib/messages";
 import type { RuntimeConfig } from "@/lib/runtime-config";
 import { searchSpots } from "@/lib/search-spots";
+import { AddressBar } from "./address-bar";
 import { RadiusControl } from "./radius-control";
 import { SearchStatusMessage } from "./search-status";
 import { SpotList } from "./spot-list";
@@ -23,7 +24,7 @@ type Props = { config: RuntimeConfig };
 /** 地図・検索・リストをまとめた画面 */
 export function Explorer({ config }: Props) {
   // 地図の中心は「動かしている間（住所表示用）」と「止まったとき（検索用）」で分けて持つ（ADR-0005）
-  const [, setLiveCenter] = useState<LatLng>(TOKYO_STATION);
+  const [liveCenter, setLiveCenter] = useState<LatLng>(TOKYO_STATION);
   const [settledCenter, setSettledCenter] = useState<LatLng>(TOKYO_STATION);
   const [radiusKm, setRadiusKm] = useState(INITIAL_RADIUS_KM);
   const [selectedId, setSelectedId] = useState<string>();
@@ -56,10 +57,11 @@ export function Explorer({ config }: Props) {
           onSelect={selectFromMap}
           flyTo={flyTo}
         />
+        <AddressBar center={liveCenter} />
         {search.status === "loading" && (
           <p
             role="status"
-            className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1 text-sm shadow"
+            className="absolute right-3 top-16 rounded-full bg-white/95 px-3 py-1 text-sm shadow md:top-3"
           >
             {messages.ui.searching}
           </p>
