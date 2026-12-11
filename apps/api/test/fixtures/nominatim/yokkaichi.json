@@ -1,0 +1,32 @@
+{
+  "place_id": 425656153,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 14093543603,
+  "lat": "34.9665169",
+  "lon": "136.6196318",
+  "category": "shop",
+  "type": "chemist",
+  "place_rank": 30,
+  "importance": 6.053025101086469e-05,
+  "addresstype": "shop",
+  "name": "ダイコクドラッグ",
+  "display_name": "ダイコクドラッグ, 中央通, 安島一丁目, 四日市市, 三重県, 510-0074, 日本",
+  "address": {
+    "shop": "ダイコクドラッグ",
+    "road": "中央通",
+    "neighbourhood": "安島一丁目",
+    "city": "四日市市",
+    "province": "三重県",
+    "ISO3166-2-lvl4": "JP-24",
+    "postcode": "510-0074",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "34.9664669",
+    "34.9665669",
+    "136.6195818",
+    "136.6196818"
+  ]
+}

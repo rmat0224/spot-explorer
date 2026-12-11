@@ -1,0 +1,31 @@
+{
+  "place_id": 265864573,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 251728773,
+  "lat": "35.5419748",
+  "lon": "139.4466871",
+  "category": "highway",
+  "type": "tertiary",
+  "place_rank": 26,
+  "importance": 0.053419268329900016,
+  "addresstype": "tertiary",
+  "name": "町田駅前通り",
+  "display_name": "町田駅前通り, 原町田六丁目, 原町田, 町田市, 東京, 194-8501, 日本",
+  "address": {
+    "road": "町田駅前通り",
+    "neighbourhood": "原町田六丁目",
+    "hamlet": "原町田",
+    "city": "町田市",
+    "ISO3166-2-lvl4": "JP-13",
+    "postcode": "194-8501",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "35.5407055",
+    "35.5424468",
+    "139.4457659",
+    "139.4491636"
+  ]
+}

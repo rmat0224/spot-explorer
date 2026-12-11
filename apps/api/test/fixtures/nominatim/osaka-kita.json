@@ -1,0 +1,32 @@
+{
+  "place_id": 265969350,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 1338274273,
+  "lat": "34.7023827",
+  "lon": "135.4958966",
+  "category": "place",
+  "type": "square",
+  "place_rank": 26,
+  "importance": 0.053394467841611316,
+  "addresstype": "square",
+  "name": "時空の広場",
+  "display_name": "時空の広場, 梅田三丁目, 北区, 大阪市, 大阪府, 530-8558, 日本",
+  "address": {
+    "square": "時空の広場",
+    "neighbourhood": "梅田三丁目",
+    "suburb": "北区",
+    "city": "大阪市",
+    "province": "大阪府",
+    "ISO3166-2-lvl4": "JP-27",
+    "postcode": "530-8558",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "34.7019021",
+    "34.7028632",
+    "135.4954183",
+    "135.4963748"
+  ]
+}
