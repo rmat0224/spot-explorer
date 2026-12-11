@@ -25,6 +25,7 @@ docker compose up
 |---|---|
 | http://localhost:3000 | 画面 |
 | http://localhost:3001/health | API のヘルスチェック |
+| http://localhost:3001/api/docs | API ドキュメント（Swagger UI。ブラウザから API を試せます） |
 
 起動の確認を自動で行う場合は、スモークテストを実行します（全サービスが正常になるまで待ち、応答を確認します）。
 
