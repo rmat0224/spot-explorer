@@ -34,13 +34,17 @@ export class PostgresGeocodeCache implements GeocodeCache {
   async set(key: string, address: string | null, ttlMs: number): Promise<void> {
     const now = new Date();
 
-    // 期限切れの行を少しずつ削除する（テーブルが増え続けないように）
+    // 期限切れの行を少しずつ削除する（テーブルが増え続けないように）。
+    // 探してから消すまでの間に同じキーが書き込まれることがあるため、削除の条件にも期限切れを含める
+    // （期限が延びたばかりの行を消さない）
     const expired = await this.entries.find({
       select: { key: true },
       where: { expiresAt: LessThanOrEqual(now) },
       take: EXPIRED_DELETE_LIMIT,
     });
-    if (expired.length > 0) await this.entries.delete({ key: In(expired.map((entry) => entry.key)) });
+    if (expired.length > 0) {
+      await this.entries.delete({ key: In(expired.map((entry) => entry.key)), expiresAt: LessThanOrEqual(now) });
+    }
 
     await this.entries.upsert({ key, address, expiresAt: new Date(now.getTime() + ttlMs) }, ['key']);
   }
