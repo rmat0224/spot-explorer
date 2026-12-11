@@ -10,3 +10,6 @@ export type RuntimeConfig = { mapStyleUrl: string };
 export const readRuntimeConfig = (): RuntimeConfig => ({
   mapStyleUrl: process.env.MAP_STYLE_URL || DEFAULT_MAP_STYLE_URL,
 });
+
+/** /api/* の中継先（API サーバー）。docker compose では http://api:3000、手元では API を 3001 番で起動する */
+export const readApiUrl = (): string => process.env.API_URL || "http://localhost:3001";
