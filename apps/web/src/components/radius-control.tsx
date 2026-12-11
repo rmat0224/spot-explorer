@@ -1,5 +1,6 @@
 "use client";
 
+import { formatKilometers } from "@/lib/format";
 import { messages } from "@/lib/messages";
 
 export const RADIUS_PRESETS_KM = [1, 5, 10, 50, 100, 300] as const;
@@ -14,7 +15,7 @@ export function RadiusControl({ radiusKm, onChange }: Props) {
     <div className="space-y-2">
       <label className="flex items-center justify-between text-sm font-medium" htmlFor="radius">
         <span>{messages.ui.radius}</span>
-        <span className="tabular-nums">{radiusKm} km</span>
+        <span className="tabular-nums">{formatKilometers(radiusKm)}</span>
       </label>
       <input
         id="radius"
@@ -37,7 +38,7 @@ export function RadiusControl({ radiusKm, onChange }: Props) {
               preset === radiusKm ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 hover:bg-gray-100"
             }`}
           >
-            {preset} km
+            {formatKilometers(preset)}
           </button>
         ))}
       </div>

@@ -25,6 +25,8 @@ type Props = {
 };
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+// このアプリが追加するソース（地図のタイルではない）
+const OWN_SOURCES = new Set(["spots", "search-circle"]);
 
 const spotsToGeoJson = (spots: SpotResult[]): GeoJSON.FeatureCollection => ({
   type: "FeatureCollection",
@@ -79,6 +81,20 @@ export function SpotMap(props: Props) {
       instance.on("moveend", () => latest.current.onMoveEnd(centerOf()));
       // タイル・スタイルの取得失敗（広告ブロッカー・提供停止など）は、無言の空白にせず知らせる（ADR-0006）
       instance.on("error", () => setTileError(true));
+      // 一時的な失敗（移動中の通信エラーなど）の後でも、地図のタイルを取得できたら表示を戻す。
+      // - 取得に失敗したタイルでも data イベントは発生するため、読み込めたタイルに限る
+      // - このアプリの GeoJSON（スポット・検索円）も内部でタイルになるため、地図のタイルに限る
+      instance.on("data", (event) => {
+        if (
+          event.dataType === "source" &&
+          "sourceId" in event &&
+          !OWN_SOURCES.has(event.sourceId) &&
+          "tile" in event &&
+          event.tile?.state === "loaded"
+        ) {
+          setTileError(false);
+        }
+      });
 
       instance.on("load", () => {
         instance.addSource("search-circle", { type: "geojson", data: EMPTY });
