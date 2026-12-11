@@ -1,4 +1,5 @@
-import { Logger } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
+import { ErrorCode } from '../errors/error-codes.ts';
 import type { GeocodeCache } from './geocode-cache.ts';
 import { GeocodeService } from './geocode.service.ts';
 import type { ReverseGeocoder } from './reverse-geocoder.ts';
@@ -33,6 +34,19 @@ describe('GeocodeService', () => {
     // 失敗はログに残す（座標はログに出さない）
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0]![0])).not.toContain('35.68');
+    service.onModuleDestroy();
+  });
+
+  it('利用者が中断したリクエストは 499 と REQUEST_FAILED。文言は REQUEST_FAILED の固定の文言（docs/error-codes.md）', async () => {
+    const service = new GeocodeService(geocoder, cache(async () => undefined));
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(service.reverse({ lat: 35.68, lng: 139.76 }, 'A', controller.signal)).rejects.toMatchObject({
+      status: 499 as HttpStatus,
+      code: ErrorCode.REQUEST_FAILED,
+      message: 'リクエストを処理できませんでした',
+    });
     service.onModuleDestroy();
   });
 });

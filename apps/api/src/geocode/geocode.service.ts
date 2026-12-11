@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { AppException } from '../errors/app-exception.ts';
-import { ErrorCode } from '../errors/error-codes.ts';
+import { CLIENT_CLOSED_REQUEST } from '../errors/client-closed.ts';
+import { ErrorCode, REQUEST_FAILED_MESSAGE } from '../errors/error-codes.ts';
 import { cacheKey, roundCoordinate } from './coordinate-key.ts';
 import { GEOCODE_CACHE, type GeocodeCache } from './geocode-cache.ts';
 import { LatestOnlyGate, RequestAbortedError, SupersededError } from './latest-only-gate.ts';
@@ -62,12 +63,9 @@ export class GeocodeService implements OnModuleDestroy {
   }
 }
 
-// 利用者が中断したリクエストの応答（利用者には届かない。nginx の慣習に合わせる。Web の中継と同じ）
-const CLIENT_CLOSED_REQUEST = 499 as HttpStatus;
-
 const toAppException = (error: unknown): unknown => {
   if (error instanceof RequestAbortedError) {
-    return new AppException(CLIENT_CLOSED_REQUEST, ErrorCode.REQUEST_FAILED, error.message);
+    return new AppException(CLIENT_CLOSED_REQUEST, ErrorCode.REQUEST_FAILED, REQUEST_FAILED_MESSAGE);
   }
   if (error instanceof SupersededError) {
     return new AppException(HttpStatus.CONFLICT, ErrorCode.GEOCODE_SUPERSEDED, error.message);
