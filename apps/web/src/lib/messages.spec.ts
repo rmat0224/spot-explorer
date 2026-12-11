@@ -8,6 +8,7 @@ describe("errorMessage", () => {
 
   it("Web 側で発生するコード（API に接続できない）の文言も引ける", () => {
     expect(errorMessage("API_UNAVAILABLE")).toBe(messages.errors.API_UNAVAILABLE);
+    expect(errorMessage("API_TIMEOUT")).toBe(messages.errors.API_TIMEOUT);
   });
 
   it("未知のエラーコードには、汎用の文言を返す", () => {

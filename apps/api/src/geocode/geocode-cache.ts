@@ -23,6 +23,11 @@ export class PostgresGeocodeCache implements GeocodeCache {
   }
 
   async set(key: string, address: string | null, ttlMs: number): Promise<void> {
+    // 期限切れの行を少しずつ削除する（テーブルが増え続けないように。1 回の書き込みで消すのは最大 100 行）
+    await this.dataSource.query(
+      `DELETE FROM geocode_cache
+        WHERE key IN (SELECT key FROM geocode_cache WHERE expires_at <= now() LIMIT 100)`,
+    );
     await this.dataSource.query(
       `INSERT INTO geocode_cache (key, address, expires_at)
        VALUES ($1, $2, now() + make_interval(secs => $3))
