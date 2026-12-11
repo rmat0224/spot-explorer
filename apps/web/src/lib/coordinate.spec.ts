@@ -7,6 +7,12 @@ describe("roundCoordinate", () => {
     expect(roundCoordinate(-35.12345)).toBe(-35.1235);
     expect(roundCoordinate(1.00005)).toBe(1.0001);
   });
+
+  it("0 にとても近い座標（指数表記になる数）でも NaN にならない", () => {
+    expect(roundCoordinate(0.0000001)).toBe(0);
+    expect(roundCoordinate(-0.0000001)).toBe(0);
+    expect(coordinateKey({ lat: 0.0000001, lng: -0.0000001 })).toBe("0.0000,0.0000");
+  });
 });
 
 describe("coordinateKey", () => {
