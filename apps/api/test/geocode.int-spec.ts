@@ -1,0 +1,150 @@
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import {
+  REVERSE_GEOCODER,
+  type ReverseGeocoder,
+  UpstreamTimeoutError,
+  UpstreamUnavailableError,
+} from '../src/geocode/reverse-geocoder.ts';
+import { startTestApp, type TestApp } from './support/app.ts';
+
+const fakeGeocoder = (minIntervalMs: number) => {
+  const reverse = vi.fn<ReverseGeocoder['reverse']>();
+  const geocoder: ReverseGeocoder = { id: 'fake', minIntervalMs, cacheTtlMs: 60_000, reverse };
+  return { geocoder, reverse };
+};
+
+describe('GET /geocode/reverse', () => {
+  // 呼び出し間隔の制御に左右されないよう、十分に長い間隔にしておく
+  // （キャッシュに当たれば制御の対象にならないことも、これで確かめる）
+  const { geocoder, reverse } = fakeGeocoder(60_000);
+  let t: TestApp;
+  let db: DataSource;
+
+  const get = (query: Record<string, number | string>) =>
+    request(t.app.getHttpServer()).get('/geocode/reverse').query(query);
+
+  beforeAll(async () => {
+    t = await startTestApp({ overrides: [{ token: REVERSE_GEOCODER, useValue: geocoder }] });
+    db = t.app.get(DataSource);
+  });
+  afterAll(async () => {
+    await t?.close();
+  });
+  beforeEach(() => {
+    reverse.mockReset();
+  });
+
+  it('住所と、丸めた座標を返す', async () => {
+    reverse.mockResolvedValueOnce('東京都千代田区丸の内一丁目');
+
+    const res = await get({ lat: 35.681236, lng: 139.767125 });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ address: '東京都千代田区丸の内一丁目', lat: 35.6812, lng: 139.7671 });
+    expect(reverse).toHaveBeenCalledWith({ lat: 35.6812, lng: 139.7671, language: 'ja' });
+  });
+
+  it('キャッシュに当たれば取得元を呼ばず、呼び出し間隔の制御の対象にもならない', async () => {
+    // 直前のテストで取得元を呼んだため、キャッシュに当たらなければ 60 秒待たされてタイムアウトする
+    const res = await get({ lat: 35.68124, lng: 139.76714 });
+
+    expect(res.body.address).toBe('東京都千代田区丸の内一丁目');
+    expect(reverse).not.toHaveBeenCalled();
+  });
+
+  it('キャッシュの保持期間を過ぎた結果は使わない', async () => {
+    await db.query("UPDATE geocode_cache SET expires_at = now() - interval '1 second'");
+    reverse.mockResolvedValueOnce('新しい住所');
+
+    const res = await request(t.app.getHttpServer())
+      .get('/geocode/reverse')
+      .query({ lat: 35.681236, lng: 139.767125 })
+      .timeout(70_000);
+
+    expect(res.body.address).toBe('新しい住所');
+    expect(reverse).toHaveBeenCalledTimes(1);
+  }, 70_000);
+
+  it('入力の検証は検索 API と同じ形式で VALIDATION_FAILED', async () => {
+    const res = await get({ lat: 91, lng: 139 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+});
+
+describe('GET /geocode/reverse（取得元の結果とエラー）', () => {
+  // 呼び出し間隔の制御を受けないよう、間隔 0 の取得元を使う
+  const { geocoder, reverse } = fakeGeocoder(0);
+  let t: TestApp;
+  const get = (lat: number) => request(t.app.getHttpServer()).get('/geocode/reverse').query({ lat, lng: 139 });
+
+  beforeAll(async () => {
+    t = await startTestApp({ overrides: [{ token: REVERSE_GEOCODER, useValue: geocoder }] });
+  });
+  afterAll(async () => {
+    await t?.close();
+  });
+  beforeEach(() => {
+    reverse.mockReset();
+  });
+
+  it('住所がない地点は 200 で住所 null を返し、その結果もキャッシュする', async () => {
+    reverse.mockResolvedValue(null);
+
+    const first = await get(30);
+    const second = await get(30);
+
+    expect(first.status).toBe(200);
+    expect(first.body.address).toBeNull();
+    expect(second.body.address).toBeNull();
+    expect(reverse).toHaveBeenCalledTimes(1);
+  });
+
+  it('取得元のエラーは 502 と GEOCODE_UPSTREAM_UNAVAILABLE。エラーはキャッシュしない', async () => {
+    reverse.mockRejectedValueOnce(new UpstreamUnavailableError('down')).mockResolvedValueOnce('住所');
+
+    const first = await get(31);
+    const second = await get(31);
+
+    expect(first.status).toBe(502);
+    expect(first.body).toMatchObject({ code: 'GEOCODE_UPSTREAM_UNAVAILABLE', referenceId: expect.any(String) });
+    expect(second.body.address).toBe('住所');
+    expect(reverse).toHaveBeenCalledTimes(2);
+  });
+
+  it('取得元の時間切れは 504 と GEOCODE_UPSTREAM_TIMEOUT', async () => {
+    reverse.mockRejectedValueOnce(new UpstreamTimeoutError('slow'));
+
+    const res = await get(32);
+
+    expect(res.status).toBe(504);
+    expect(res.body.code).toBe('GEOCODE_UPSTREAM_TIMEOUT');
+  });
+});
+
+describe('GET /geocode/reverse（呼び出し間隔の制御）', () => {
+  const { geocoder, reverse } = fakeGeocoder(1_000);
+  let t: TestApp;
+  const get = (lat: number) => request(t.app.getHttpServer()).get('/geocode/reverse').query({ lat, lng: 139 });
+
+  beforeAll(async () => {
+    t = await startTestApp({ overrides: [{ token: REVERSE_GEOCODER, useValue: geocoder }] });
+  });
+  afterAll(async () => {
+    await t?.close();
+  });
+
+  it('待機中に新しいリクエストが来ると、待機していた方は 409 と GEOCODE_SUPERSEDED になる', async () => {
+    reverse.mockImplementation(async ({ lat }) => `住所${lat}`);
+    await get(40); // 呼び出し間隔の計測を始める
+
+    const [second, third] = await Promise.all([get(41), new Promise((r) => setTimeout(r, 100)).then(() => get(42))]);
+
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe('GEOCODE_SUPERSEDED');
+    expect(third.status).toBe(200);
+    expect(third.body.address).toBe('住所42');
+  });
+});
