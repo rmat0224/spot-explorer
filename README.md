@@ -41,6 +41,7 @@ pnpm install
 pnpm lint        # ESLint
 pnpm typecheck   # 型チェック
 pnpm test        # 単体テスト + 結合テスト（Testcontainers で PostGIS を起動するため Docker が必要）
+pnpm generate:api  # API の OpenAPI の定義と、フロントの型を生成する（API を変えたら実行してコミットする）
 ```
 
 ### 社内プロキシ等で追加の CA 証明書が必要な場合
