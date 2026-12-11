@@ -51,8 +51,12 @@ describe('GET /geocode/reverse', () => {
     expect(reverse).not.toHaveBeenCalled();
   });
 
-  it('入力の検証は検索 API と同じ形式で VALIDATION_FAILED', async () => {
-    const res = await get({ lat: 91, lng: 139 });
+  it.each([
+    ['緯度が範囲外', { lat: 91, lng: 139 }],
+    ['緯度が空文字', { lat: '', lng: 139 }],
+    ['経度が 16 進数', { lat: 35, lng: '0x10' }],
+  ])('入力の検証は検索 API と同じ形式で VALIDATION_FAILED（%s）', async (_label, query) => {
+    const res = await get(query);
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
