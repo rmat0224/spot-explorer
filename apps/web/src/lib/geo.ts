@@ -11,6 +11,9 @@ export type Circle = { center: LatLng; radiusKm: number };
 export const distanceMeters = (a: LatLng, b: LatLng): number =>
   distance(point([a.lng, a.lat]), point([b.lng, b.lat]), { units: "meters" });
 
-/** 円の内側か（境界を含む。PostGIS の ST_DWithin と同じ） */
+/**
+ * 円の内側か（境界を含む）。
+ * 半径ちょうどの点の内外は計算の誤差で決まり、PostGIS と一致するとは限らない（ADR-0004。一致は ±0.5 m の共有フィクスチャで確かめる）
+ */
 export const isInsideCircle = (circle: Circle, target: LatLng): boolean =>
   distanceMeters(circle.center, target) <= circle.radiusKm * 1000;
