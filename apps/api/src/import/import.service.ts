@@ -17,6 +17,15 @@ class FatalImportError extends Error {
 }
 
 /**
+ * スキップ件数。有効行が 0 件の回は全行がスキップされた（import_errors の件数と一致する）。
+ * それ以外の失敗（読み込めない・想定外の例外など）は、行をスキップしたわけではないため 0 とする。
+ */
+const skippedRowsOf = (status: ImportStatus, errorCode: string | null, totalRows: number, importedRows: number): number => {
+  if (status !== ImportStatus.FAILED) return totalRows - importedRows;
+  return errorCode === ErrorCode.IMPORT_NO_VALID_ROWS ? totalRows : 0;
+};
+
+/**
  * CSV をデータセットのスナップショットとして取り込み、スポットを全件入れ替える（ADR-0002）。
  * 取り込みの記録は、入れ替えのトランザクションとは別に書く（ロールバックで消えないように）。
  */
@@ -40,8 +49,7 @@ export class ImportService {
         errorCode,
         totalRows,
         importedRows,
-        // 失敗した回は、行をスキップしたわけではないため 0 とする
-        skippedRows: status === ImportStatus.FAILED ? 0 : totalRows - importedRows,
+        skippedRows: skippedRowsOf(status, errorCode, totalRows, importedRows),
         startedAt,
         finishedAt: new Date(),
       });
