@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# クリーンな状態から docker compose up で DB / API / Web が起動し、
+# それぞれが正常に応答することを確認するスモークテスト。
+#   SMOKE_DOWN=1 を付けると、終了時にコンテナとボリュームを片付ける（CI 用）
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+API_PORT="${API_PORT:-3001}"
+WEB_PORT="${WEB_PORT:-3000}"
+
+if [[ "${SMOKE_DOWN:-0}" == "1" ]]; then
+  trap 'docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+fi
+
+echo "==> docker compose up（全サービスが healthy になるまで待つ）"
+docker compose up -d --build --wait --wait-timeout 300
+
+echo "==> API: GET /health"
+body="$(curl -fsS "http://localhost:${API_PORT}/health")"
+echo "    ${body}"
+[[ "${body}" == '{"status":"ok","database":"ok"}' ]] || { echo "API の応答が想定と異なります"; exit 1; }
+
+echo "==> Web: GET /"
+curl -fsS -o /dev/null "http://localhost:${WEB_PORT}/"
+echo "    200 OK"
+
+echo "==> スモークテスト成功"
