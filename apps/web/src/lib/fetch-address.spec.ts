@@ -8,7 +8,26 @@ describe("fetchAddress（逆ジオコーディング API の呼び出し）", ()
   const setup = (fetch: typeof globalThis.fetch) =>
     createFetchAddress(createClient<paths>({ baseUrl: "http://web.test/api", fetch }));
 
-  it("成功したら、住所を返す（住所なしは null）", async () => {
+  it("中心の座標を、逆ジオコーディング API（/geocode/reverse）のクエリとして送る", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ address: null, lat: 35.68, lng: 139.76 }));
+
+    await createFetchAddress(createClient<paths>({ baseUrl: "http://web.test/api", fetch }))(
+      CENTER,
+      new AbortController().signal,
+    );
+
+    const url = new URL((fetch.mock.calls[0]![0] as Request).url);
+    expect(url.pathname).toBe("/api/geocode/reverse");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ lat: "35.68", lng: "139.76" });
+  });
+
+  it("成功したら、住所を返す", async () => {
+    const fetchAddress = setup(async () => Response.json({ address: "東京都千代田区丸の内一丁目", lat: 35.68, lng: 139.76 }));
+
+    await expect(fetchAddress(CENTER, new AbortController().signal)).resolves.toBe("東京都千代田区丸の内一丁目");
+  });
+
+  it("住所がない地点は null を返す", async () => {
     const fetchAddress = setup(async () => Response.json({ address: null, lat: 35.68, lng: 139.76 }));
 
     await expect(fetchAddress(CENTER, new AbortController().signal)).resolves.toBeNull();
