@@ -137,7 +137,12 @@ describe("useSpotSearch（検索の制御）", () => {
   });
 
   it("新しい円が前回の円の内側なら API を呼ばずに、前回の結果から絞り込む", async () => {
-    const search = vi.fn<SearchSpots>(async () => response(["A", "B"]));
+    // A・B は東京駅から 0 m・約 111 m、「遠い」は約 2.2 km（半径 1 km の円の外）
+    const far = { ...response(["遠い"]).items[0]!, lat: TOKYO.lat + 0.02, distanceMeters: 2_224 };
+    const search = vi.fn<SearchSpots>(async () => {
+      const { items } = response(["A", "B"]);
+      return { items: [...items, far], truncated: false };
+    });
     const { result, rerender } = setup(search);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
@@ -151,6 +156,29 @@ describe("useSpotSearch（検索の制御）", () => {
     expect(search).toHaveBeenCalledTimes(1);
     expect(result.current.items.map((s) => s.name)).toEqual(["A", "B"]);
     expect(result.current.circle).toEqual({ center: TOKYO, radiusKm: 1 });
+  });
+
+  it("中断した検索が後から失敗しても、エラーの状態にしない（次の検索の結果を待つ）", async () => {
+    let rejectFirst: (error: unknown) => void = () => undefined;
+    const search = vi
+      .fn<(circle: Circle, signal: AbortSignal) => Promise<SearchSpotsResponse>>()
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => (rejectFirst = reject)))
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    const { result, rerender } = setup(search);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+    });
+
+    rerender({ center: { lat: 43, lng: 141 }, radiusKm: 10 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+    });
+    await act(async () => {
+      rejectFirst(Object.assign(new Error("x"), { code: "INTERNAL_ERROR" }));
+    });
+
+    expect(result.current.status).toBe("loading");
+    expect(result.current.errorCode).toBeUndefined();
   });
 
   it("検索に失敗したら、エラーの状態とエラーコードを返す", async () => {

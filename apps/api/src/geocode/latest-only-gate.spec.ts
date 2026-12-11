@@ -70,6 +70,18 @@ describe('LatestOnlyGate（取得元への呼び出し間隔は全体で守り�
     await expect(gate.run('B', task('2'))).resolves.toBe('2');
   });
 
+  it('前回の送信からちょうど間隔が経っていれば、待たずに送る（境界）', async () => {
+    const gate = new LatestOnlyGate(1_000);
+    await gate.run('A', task('1'));
+    vi.advanceTimersByTime(1_000);
+    const second = task('2');
+
+    const pending = gate.run('B', second);
+
+    expect(second).toHaveBeenCalledTimes(1);
+    await expect(pending).resolves.toBe('2');
+  });
+
   it('dispose で、待機中のリクエストを終わらせ、タイマーを残さない', async () => {
     const gate = new LatestOnlyGate(1_000);
     await gate.run('A', task('1'));

@@ -60,7 +60,10 @@ describe("ImportNotifier（取り込み結果のトースト）", () => {
 
     await renderNotifier();
 
-    expect(await screen.findByText(/最新データの取り込みに失敗しました/)).toBeTruthy();
+    // 理由（エラーコードの文言）を含めた本文を、文言モジュールから組み立てる
+    expect(
+      await screen.findByText(messages.ui.importFailed(messages.errors.IMPORT_HEADER_INVALID)),
+    ).toBeTruthy();
     expect(screen.getByText(messages.ui.errorDetail("IMPORT_HEADER_INVALID", "ref-123"))).toBeTruthy();
   });
 

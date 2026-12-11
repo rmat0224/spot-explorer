@@ -131,4 +131,26 @@ describe("proxyToApi（ブラウザからの API 呼び出しを中継する）"
 
     expect(new Headers(fetchMock.mock.calls[0]![1]?.headers).get("x-client-id")).toBe("tab-1");
   });
+
+  it("利用者の ID がないリクエストでは、x-client-id を付けない（\"null\" などを送らない）", async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+
+    await proxyToApi(new Request("http://web/api/geocode/reverse?lat=35&lng=139"), ["geocode", "reverse"], {
+      apiUrl: API_URL,
+      fetch: fetchMock,
+    });
+
+    const headers = new Headers(fetchMock.mock.calls[0]![1]?.headers);
+    expect(headers.has("x-client-id")).toBe(false);
+    expect(headers.get("accept")).toBe("application/json");
+  });
+
+  it("API の Content-Type をそのまま返し、ない場合は application/json とする", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("ok", { headers: { "content-type": "text/plain; charset=utf-8" } }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const call = () => proxyToApi(new Request("http://web/api/spots"), ["spots"], { apiUrl: API_URL, fetch: fetchMock });
+
+    expect((await call()).headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect((await call()).headers.get("content-type")).toBe("application/json");
+  });
 });
