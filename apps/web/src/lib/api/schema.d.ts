@@ -239,7 +239,10 @@ export interface operations {
                 lat: number;
                 lng: number;
             };
-            header?: never;
+            header?: {
+                /** @description 利用者（ブラウザのタブ）ごとの ID。待機中のリクエストを置き換える単位。省略時はすべて同じ利用者として扱う */
+                "x-client-id"?: string;
+            };
             path?: never;
             cookie?: never;
         };
