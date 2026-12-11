@@ -3,9 +3,17 @@ import { readFile } from 'node:fs/promises';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { ErrorCode, type ImportFatalCode } from '../errors/error-codes.ts';
+import { Spot, toPoint } from '../spots/spot.entity.ts';
+import { ImportError } from './import-error.entity.ts';
 import { ImportRun, ImportStatus } from './import-run.entity.ts';
 import { parseSpotCsv } from './spot-csv.ts';
 import { validateRows, type RowError, type ValidSpot } from './validate-rows.ts';
+
+// 1 回の INSERT で登録する件数。PostgreSQL のパラメーター数の上限（65,535）に当たらないように分ける
+const INSERT_CHUNK_SIZE = 1_000;
+
+const chunk = <T>(items: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
 class FatalImportError extends Error {
   constructor(
@@ -68,7 +76,8 @@ export class ImportService {
       if (spots.length === 0) throw new FatalImportError(ErrorCode.IMPORT_NO_VALID_ROWS, '有効な行が 1 件もありません');
 
       await this.dataSource.transaction(async (manager) => {
-        await manager.query('DELETE FROM spots');
+        // manager.delete(Spot, {}) は空の条件を拒否するため、QueryBuilder で全件を削除する
+        await manager.createQueryBuilder().delete().from(Spot).execute();
         await this.insertSpots(manager, spots);
       });
 
@@ -93,20 +102,14 @@ export class ImportService {
     return run;
   }
 
-  /** スポットを一括登録する。ST_MakePoint は (経度, 緯度) の順であることに注意 */
-  async insertSpots(manager: EntityManager, spots: ValidSpot[]): Promise<void> {
-    await manager.query(
-      `INSERT INTO spots (name, category, address, location)
-       SELECT name, category, address, ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography
-         FROM unnest($1::text[], $2::text[], $3::text[], $4::float8[], $5::float8[]) AS t(name, category, address, lat, lng)`,
-      [
-        spots.map((s) => s.name),
-        spots.map((s) => s.category),
-        spots.map((s) => s.address),
-        spots.map((s) => s.lat),
-        spots.map((s) => s.lng),
-      ],
-    );
+  /** スポットを一括登録する */
+  async insertSpots(manager: EntityManager, spots: Pick<ValidSpot, 'name' | 'category' | 'address' | 'lat' | 'lng'>[]): Promise<void> {
+    for (const part of chunk(spots, INSERT_CHUNK_SIZE)) {
+      await manager.insert(
+        Spot,
+        part.map(({ name, category, address, lat, lng }) => ({ name, category, address, location: toPoint({ lat, lng }) })),
+      );
+    }
   }
 
   private async read(filePath: string): Promise<Uint8Array> {
@@ -120,18 +123,17 @@ export class ImportService {
   private async record(run: ImportRun, errors: RowError[]): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await manager.insert(ImportRun, run);
-      if (errors.length > 0) {
-        await manager.query(
-          `INSERT INTO import_errors (import_run_id, row_number, raw_row, reason_code, message)
-           SELECT $1, * FROM unnest($2::int[], $3::text[], $4::text[], $5::text[])`,
-          [
-            run.id,
-            errors.map((e) => e.lineNumber),
+      for (const part of chunk(errors, INSERT_CHUNK_SIZE)) {
+        await manager.insert(
+          ImportError,
+          part.map((e) => ({
+            importRunId: run.id,
+            rowNumber: e.lineNumber,
             // NUL（U+0000）は text 型に保存できないため、置換文字に置き換えて残す
-            errors.map((e) => e.raw.replaceAll('\u0000', '\uFFFD')),
-            errors.map((e) => e.code),
-            errors.map((e) => e.message),
-          ],
+            rawRow: e.raw.replaceAll('\u0000', '\uFFFD'),
+            reasonCode: e.code,
+            message: e.message,
+          })),
         );
       }
     });

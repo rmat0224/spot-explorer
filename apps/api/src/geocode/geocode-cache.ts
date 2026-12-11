@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, LessThanOrEqual, MoreThan, type Repository } from 'typeorm';
+import { GeocodeCacheEntry } from './geocode-cache-entry.entity.ts';
 
 /** 逆ジオコーディングの結果のキャッシュ（ADR-0005）。Redis 等へ差し替えられる境界 */
 export type GeocodeCache = {
@@ -10,29 +12,36 @@ export type GeocodeCache = {
 
 export const GEOCODE_CACHE = Symbol('GEOCODE_CACHE');
 
+// 1 回の書き込みで削除する期限切れの行の上限（少しずつ消し、1 回の書き込みを重くしない）
+const EXPIRED_DELETE_LIMIT = 100;
+
+/**
+ * PostgreSQL のテーブルによるキャッシュ。
+ * 期限の判定はアプリの時計で行う（書き込みと読み込みで同じ時計を使うため、基準はそろう）。
+ */
 @Injectable()
 export class PostgresGeocodeCache implements GeocodeCache {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(@InjectRepository(GeocodeCacheEntry) private readonly entries: Repository<GeocodeCacheEntry>) {}
 
   async get(key: string): Promise<{ address: string | null } | undefined> {
-    const [row] = (await this.dataSource.query(
-      'SELECT address FROM geocode_cache WHERE key = $1 AND expires_at > now()',
-      [key],
-    )) as { address: string | null }[];
-    return row;
+    const entry = await this.entries.findOne({
+      select: { address: true },
+      where: { key, expiresAt: MoreThan(new Date()) },
+    });
+    return entry ? { address: entry.address } : undefined;
   }
 
   async set(key: string, address: string | null, ttlMs: number): Promise<void> {
-    // 期限切れの行を少しずつ削除する（テーブルが増え続けないように。1 回の書き込みで消すのは最大 100 行）
-    await this.dataSource.query(
-      `DELETE FROM geocode_cache
-        WHERE key IN (SELECT key FROM geocode_cache WHERE expires_at <= now() LIMIT 100)`,
-    );
-    await this.dataSource.query(
-      `INSERT INTO geocode_cache (key, address, expires_at)
-       VALUES ($1, $2, now() + make_interval(secs => $3))
-       ON CONFLICT (key) DO UPDATE SET address = EXCLUDED.address, expires_at = EXCLUDED.expires_at`,
-      [key, address, ttlMs / 1000],
-    );
+    const now = new Date();
+
+    // 期限切れの行を少しずつ削除する（テーブルが増え続けないように）
+    const expired = await this.entries.find({
+      select: { key: true },
+      where: { expiresAt: LessThanOrEqual(now) },
+      take: EXPIRED_DELETE_LIMIT,
+    });
+    if (expired.length > 0) await this.entries.delete({ key: In(expired.map((entry) => entry.key)) });
+
+    await this.entries.upsert({ key, address, expiresAt: new Date(now.getTime() + ttlMs) }, ['key']);
   }
 }
