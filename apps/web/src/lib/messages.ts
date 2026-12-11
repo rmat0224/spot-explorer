@@ -21,6 +21,18 @@ export const messages = {
     addressLoading: "住所を取得中…",
     noAddress: "住所を取得できない地点です",
     addressFailed: "住所を取得できませんでした",
+    currentLocation: "現在地",
+    locating: "現在地を取得中…",
+    geolocation: {
+      GEO_PERMISSION_DENIED: "位置情報の利用が許可されていません。ブラウザの設定を確認してください",
+      GEO_POSITION_UNAVAILABLE: "現在地を取得できませんでした",
+      GEO_TIMEOUT: "現在地の取得が時間切れになりました",
+      GEO_UNSUPPORTED: "このブラウザは位置情報に対応していません",
+    },
+    importPartial: (total: number, skipped: number) =>
+      `データ ${total} 件中 ${skipped} 件を取り込めませんでした（不正な行をスキップしました）`,
+    importFailed: (reason: string) =>
+      `最新データの取り込みに失敗しました（${reason}）。前回取り込んだデータがあれば、そのデータを表示しています`,
     referenceId: "参照 ID",
     copy: "コピー",
     copied: "コピーしました",
