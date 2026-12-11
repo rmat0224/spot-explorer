@@ -1,4 +1,5 @@
-import { Controller, Get, Headers, Query } from '@nestjs/common';
+import { Controller, Get, Headers, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiHeader, ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ErrorResponse } from '../errors/error-response.dto.ts';
 import { GeocodeService } from './geocode.service.ts';
@@ -22,11 +23,21 @@ export class GeocodeController {
   })
   reverse(
     @Query() query: ReverseGeocodeQuery,
-    @Headers('x-client-id') clientId?: string,
+    @Headers('x-client-id') clientId: string | undefined,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<ReverseGeocodeResponse> {
-    return this.geocode.reverse(query, toClientId(clientId));
+    return this.geocode.reverse(query, toClientId(clientId), abortedWhenClosed(response));
   }
 }
+
+/** 応答を返し終える前に接続が切れたら中断する（Web の中継の時間切れ・タブを閉じた等） */
+const abortedWhenClosed = (response: Response): AbortSignal => {
+  const controller = new AbortController();
+  response.once('close', () => {
+    if (!response.writableFinished) controller.abort();
+  });
+  return controller.signal;
+};
 
 /** 利用者の ID は任意の文字列のため、長さと文字種を制限する */
 const toClientId = (value: string | undefined): string =>
