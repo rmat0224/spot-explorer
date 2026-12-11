@@ -1,0 +1,59 @@
+# Dependabot の方針
+# - クールダウン: リリースから 7 日経つまで更新の対象にしない（公開直後の不正な版を避ける）。
+#   セキュリティの修正にはクールダウンがかからないため、緊急の修正は待たずに届く
+# - 頻度: 週 1 回（クールダウンとグループ化で、PR の数と鮮度を両立する）
+# - グループ: 一緒に上げないと壊れるもの同士を、マイナー・パッチの更新に限ってまとめる。
+#   メジャーの更新は破壊的変更を含むため、グループに入れず個別の PR にする
+version: 2
+updates:
+  # GitHub Actions はコミットのハッシュで固定しているため（ADR-0006）、ハッシュとバージョンのコメントを更新する
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+
+  # pnpm のワークスペース（apps/api, apps/web）
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # TypeScript は 6 系に固定する（ADR-0006）
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    # 依存は上から順に、最初に一致したグループに入る
+    groups:
+      nestjs:
+        patterns: ["@nestjs/*", "reflect-metadata", "rxjs"]
+        update-types: [minor, patch]
+      typeorm:
+        patterns: ["typeorm", "pg"]
+        update-types: [minor, patch]
+      nextjs:
+        patterns: ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [minor, patch]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+        update-types: [minor, patch]
+      testing:
+        patterns: ["vitest", "@vitest/*", "testcontainers", "@testcontainers/*", "supertest", "@types/supertest"]
+        update-types: [minor, patch]
+      lint:
+        patterns: ["eslint", "@eslint/*", "typescript-eslint", "globals"]
+        update-types: [minor, patch]
+      # 上記以外（@types/node、typescript のマイナー更新など）
+      others:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
