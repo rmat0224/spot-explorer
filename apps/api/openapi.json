@@ -1,0 +1,396 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/imports/latest": {
+      "get": {
+        "description": "起動時の取り込みの結果。失敗もこの API の成功（200）として返す",
+        "operationId": "ImportsController_latest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestImportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND（取り込みの記録がない）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "最新の取り込み結果",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/spots": {
+      "get": {
+        "description": "中心から半径 N km 以内のスポットを、距離の近い順に返す",
+        "operationId": "SpotsController_search",
+        "parameters": [
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "description": "検索の中心の緯度",
+            "schema": {
+              "minimum": -90,
+              "maximum": 90,
+              "example": 35.681236,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "description": "検索の中心の経度",
+            "schema": {
+              "minimum": -180,
+              "maximum": 180,
+              "example": 139.767125,
+              "type": "number"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "required": true,
+            "in": "query",
+            "description": "検索の半径（km）",
+            "schema": {
+              "minimum": 1,
+              "maximum": 300,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSpotsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "半径検索",
+        "tags": [
+          "Spots"
+        ]
+      }
+    },
+    "/geocode/reverse": {
+      "get": {
+        "description": "座標の住所を返す（地図中心の住所表示用）",
+        "operationId": "GeocodeController_reverse",
+        "parameters": [
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": -90,
+              "maximum": 90,
+              "example": 35.681236,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": -180,
+              "maximum": 180,
+              "example": 139.767125,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReverseGeocodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GEOCODE_SUPERSEDED（より新しいリクエストに置き換えられた。エラーとして扱わない）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "GEOCODE_UPSTREAM_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "GEOCODE_UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "逆ジオコーディング",
+        "tags": [
+          "Geocode"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Spot Explorer API",
+    "description": "スポットの半径検索と、地図中心の住所表示のための API",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "LatestImportResponse": {
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "問い合わせ時に運営がログを引くための参照 ID（import_runs.id）"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "partially_succeeded",
+              "failed"
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "致命的エラーのコード（IMPORT_*）。成功時は null"
+          },
+          "totalRows": {
+            "type": "number"
+          },
+          "importedRows": {
+            "type": "number"
+          },
+          "skippedRows": {
+            "type": "number"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "referenceId",
+          "status",
+          "errorCode",
+          "totalRows",
+          "importedRows",
+          "skippedRows",
+          "startedAt",
+          "finishedAt"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "IMPORT_FILE_UNREADABLE",
+              "IMPORT_HEADER_INVALID",
+              "IMPORT_CSV_MALFORMED",
+              "IMPORT_NO_VALID_ROWS",
+              "IMPORT_UNEXPECTED",
+              "ROW_COLUMN_MISMATCH",
+              "ROW_REQUIRED_MISSING",
+              "ROW_NOT_A_NUMBER",
+              "ROW_LAT_OUT_OF_RANGE",
+              "ROW_LNG_OUT_OF_RANGE",
+              "ROW_DUPLICATE_IN_FILE",
+              "ROW_INVALID_CHARACTER",
+              "VALIDATION_FAILED",
+              "NOT_FOUND",
+              "REQUEST_FAILED",
+              "INTERNAL_ERROR",
+              "GEOCODE_SUPERSEDED",
+              "GEOCODE_UPSTREAM_UNAVAILABLE",
+              "GEOCODE_UPSTREAM_TIMEOUT"
+            ],
+            "description": "安定した識別子。文言が変わってもコードは変わらない"
+          },
+          "message": {
+            "type": "string",
+            "description": "画面に表示できる説明"
+          },
+          "referenceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "問い合わせ時に運営がログを引くための参照 ID"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "referenceId"
+        ]
+      },
+      "SpotResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "取り込みのたびに変わる（ADR-0002）"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "description": "検索の中心からの距離（メートル。球体モデル）"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "address",
+          "lat",
+          "lng",
+          "distanceMeters"
+        ]
+      },
+      "SearchSpotsResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "距離の近い順。最大 100 件",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotResult"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "円内に 100 件を超えるスポットがあり、結果を打ち切った場合は true"
+          }
+        },
+        "required": [
+          "items",
+          "truncated"
+        ]
+      },
+      "ReverseGeocodeResponse": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "description": "表示用の住所。住所がない地点（沖合など）は null"
+          },
+          "lat": {
+            "type": "number",
+            "description": "丸めた緯度（小数第 4 位。キャッシュの単位）"
+          },
+          "lng": {
+            "type": "number",
+            "description": "丸めた経度（小数第 4 位。キャッシュの単位）"
+          }
+        },
+        "required": [
+          "address",
+          "lat",
+          "lng"
+        ]
+      }
+    }
+  }
+}

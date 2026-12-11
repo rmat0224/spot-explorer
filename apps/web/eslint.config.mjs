@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // openapi-typescript で生成した型（手で編集しない）
+    "src/lib/api/schema.d.ts",
   ]),
 ]);
 
