@@ -8,10 +8,21 @@ describe("searchSpots（検索 API の呼び出し）", () => {
   const setup = (fetch: typeof globalThis.fetch) =>
     createSearchSpots(createClient<paths>({ baseUrl: "http://web.test/api", fetch }));
 
-  it("成功したら、検索結果を返す", async () => {
-    const search = setup(async () => Response.json({ items: [], truncated: false }));
+  it("中心と半径を、検索 API（/spots）のクエリとして送る", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ items: [], truncated: false }));
 
-    await expect(search(CIRCLE, new AbortController().signal)).resolves.toEqual({ items: [], truncated: false });
+    await setup(fetch)(CIRCLE, new AbortController().signal);
+
+    const url = new URL((fetch.mock.calls[0]![0] as Request).url);
+    expect(url.pathname).toBe("/api/spots");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ lat: "35.68", lng: "139.76", radiusKm: "10" });
+  });
+
+  it("成功したら、API の検索結果（スポット・打ち切りの有無）を返す", async () => {
+    const spot = { id: "a", name: "東京駅", category: "駅", address: null, lat: 35.68, lng: 139.76, distanceMeters: 0 };
+    const search = setup(async () => Response.json({ items: [spot], truncated: true }));
+
+    await expect(search(CIRCLE, new AbortController().signal)).resolves.toEqual({ items: [spot], truncated: true });
   });
 
   it("API がエラーを返したら、そのエラーコードを持つ例外にする", async () => {
