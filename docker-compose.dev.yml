@@ -1,0 +1,7 @@
+# 開発用の上書き: API を手元でホットリロードするために、DB をホストに公開する（README の「開発・テスト」）。
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+# 手元の PostgreSQL（5432 番）と衝突しないよう、既定は 5433 番
+services:
+  db:
+    ports:
+      - "${DB_PORT:-5433}:5432"

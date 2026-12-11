@@ -73,6 +73,23 @@ pnpm test        # 単体テスト + 結合テスト（Testcontainers で PostGI
 pnpm generate:api  # API の OpenAPI の定義と、フロントの型を生成する（API を変えたら実行してコミットする）
 ```
 
+### ホットリロードで開発する
+
+DB だけを Docker で動かし、API と画面は手元で起動すると、保存した変更がすぐに反映されます（イメージの作り直しが要りません）。
+
+```bash
+# DB をホストの 5433 番に公開して起動する（手元の PostgreSQL と衝突しないよう、既定は 5433。DB_PORT で変更可）
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+docker compose stop api web      # 3000・3001 番を空ける（コンテナで動かしている場合）
+
+pnpm --filter api dev            # API: http://localhost:3001（保存すると数秒で再起動する）
+pnpm --filter web dev            # 画面: http://localhost:3000（別のターミナルで。Next.js のホットリロード）
+```
+
+- API は起動のたびにシードデータを取り込み直します（スナップショットの全件入れ替え。[ADR-0002](docs/decisions/0002-seed-import.md)）
+- `.env` で DB の接続情報を変えた場合は、`DATABASE_URL` も指定してください（既定は `postgres://spot:spot@localhost:5433/spot`）
+- 住所を外部に問い合わせずに試すときは、`GEOCODER=fixed pnpm --filter api dev` で起動します
+
 ### 社内プロキシ等で追加の CA 証明書が必要な場合
 
 Docker のビルド中に依存パッケージを取得できない場合は、CA 証明書をビルドのシークレット `extra_ca` として渡せます
