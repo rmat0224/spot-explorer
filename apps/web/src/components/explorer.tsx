@@ -61,7 +61,8 @@ export function Explorer({ config }: Props) {
           flyTo={flyTo}
         />
         <AddressBar center={liveCenter} />
-        <div className="absolute bottom-10 left-3">
+        {/* スマートフォンでは地図の出典表示（OpenStreetMap のライセンスで必須）と重ならない高さに置く */}
+        <div className="absolute bottom-28 left-3 md:bottom-10">
           <CurrentLocationButton onLocated={(center) => setFlyTo({ center, key: Date.now() })} />
         </div>
         {search.status === "loading" && (
