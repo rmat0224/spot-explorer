@@ -11,6 +11,12 @@ describe('roundCoordinate', () => {
     expect(roundCoordinate(-35.12344)).toBe(-35.1234);
   });
 
+  it('0 にとても近い座標（指数表記になる数）でも NaN にならない', () => {
+    expect(roundCoordinate(0.0000001)).toBe(0);
+    expect(roundCoordinate(-0.0000001)).toBe(0);
+    expect(roundCoordinate(0.00005)).toBe(0.0001);
+  });
+
   it('浮動小数点の誤差で丸めが崩れない（1.00005 は 1.0001）', () => {
     expect(roundCoordinate(1.00005)).toBe(1.0001);
     expect(roundCoordinate(139.76715)).toBe(139.7672);
@@ -21,6 +27,12 @@ describe('cacheKey', () => {
   it('取得元 + 丸めた座標 + 言語で構成される', () => {
     expect(cacheKey({ provider: 'nominatim', lat: 35.681236, lng: 139.767125, language: 'ja' })).toBe(
       'nominatim:35.6812,139.7671:ja',
+    );
+  });
+
+  it('0 にとても近い座標でも、数値のキーになる', () => {
+    expect(cacheKey({ provider: 'nominatim', lat: 0.0000001, lng: -0.0000001, language: 'ja' })).toBe(
+      'nominatim:0.0000,0.0000:ja',
     );
   });
 

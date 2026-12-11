@@ -28,6 +28,8 @@ services:
       GEOCODER: ${GEOCODER:-nominatim}
       # Nominatim の利用方針で求められる、アプリを識別できる User-Agent。連絡先を含める場合は .env で指定する
       NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-spot-explorer}
+      # 自前の Nominatim を使う場合の接続先（未指定なら公開サーバー）
+      NOMINATIM_BASE_URL: ${NOMINATIM_BASE_URL:-}
     depends_on:
       db:
         condition: service_healthy
