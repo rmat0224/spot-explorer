@@ -26,7 +26,7 @@ describe("distanceMeters", () => {
 });
 
 describe("isInsideCircle（境界）", () => {
-  it("中心からの距離が半径ちょうどの点は、円の内側に含む（PostGIS の ST_DWithin と同じ）", () => {
+  it("中心からの距離が半径ちょうどの点は、円の内側に含む（turf の距離で比べたとき）", () => {
     const center = { lat: 35.681236, lng: 139.767125 };
     const point = { lat: 35.658581, lng: 139.745433 };
     const meters = distanceMeters(center, point);
