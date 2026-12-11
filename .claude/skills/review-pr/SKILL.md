@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: PR 番号を受け取り、PR を取得してレビューし、GitHub にインラインコメント付きのレビューを投稿する。確実な指摘は自動で投稿し、判断が割れるものだけユーザーに確認する。
+description: PR 番号を受け取り、PR を取得してレビューし、インラインコメントと総評コメント（リンク集）を GitHub に投稿する。確実な指摘は自動で投稿し、判断が割れるものだけユーザーに確認する。指摘が無ければ LGTM を投稿する。
 argument-hint: "<PR番号> [--dry-run]"
 disable-model-invocation: true
 allowed-tools: Bash(gh pr view:*), Bash(gh api user --jq .login), Bash(gh api --method GET repos/{owner}/{repo}/pulls/:*), Bash(gh api --method POST repos/{owner}/{repo}/pulls/:*), Bash(gh api --method POST repos/{owner}/{repo}/issues/:*), Bash(git fetch:*), Bash(git show:*), Read, Write, Grep, Glob, AskUserQuestion
@@ -10,7 +10,7 @@ allowed-tools: Bash(gh pr view:*), Bash(gh api user --jq .login), Bash(gh api --
 
 引数: `$ARGUMENTS`
 
-PR をレビューし、1 つの GitHub レビュー（インラインコメント付き）として投稿する。
+PR をレビューし、インラインコメント（実装エージェント向け）と総評コメント（人間向けのリンク集）の 2 段階で GitHub に投稿する。
 
 ## 前提となる運用
 
@@ -141,7 +141,7 @@ gh api --method GET repos/{owner}/{repo}/pulls/N/reviews --paginate
    gh api --method POST repos/{owner}/{repo}/pulls/N/reviews --input <review.json のパス>
    ```
 
-   - `422`（行が差分の範囲外など）で失敗したら、エラーに出たコメントを ② の「差分外の指摘」に移して、1 回だけ再送する。それでも失敗したら、エラーの内容をそのままユーザーに伝えて止める（② も投稿しない）。
+   - `422`（行が差分の範囲外など）で失敗したら、全コメントの `line` / `start_line` を各ファイルの `patch` のハンクと照らし直し、範囲外のものを ② の「差分外の指摘」に移して 1 回だけ再送する。原因が特定できない場合は、全コメントを ② に移し、`comments` を空にして再送する。それでも失敗したら、エラーの内容をそのままユーザーに伝えて止める（② も投稿しない）。
    - インラインにできる指摘が 0 件で、event が `COMMENT` のときは ① を省き、② だけ投稿する。
 
 4. 投稿したレビューのコメントを取得し、各コメントの URL（`html_url`）を控える:
@@ -150,7 +150,7 @@ gh api --method GET repos/{owner}/{repo}/pulls/N/reviews --paginate
    gh api --method GET repos/{owner}/{repo}/pulls/N/reviews/<レスポンスの id>/comments --paginate
    ```
 
-   `path` と `line` で ① の指摘と突き合わせる。
+   `path`・`line`・`body` の 3 つで ① の指摘と突き合わせる（同じ行に複数のコメントがあっても区別できるように）。
 
 ### ② 総評コメントを投稿する
 
