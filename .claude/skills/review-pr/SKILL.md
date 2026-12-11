@@ -3,7 +3,7 @@ name: review-pr
 description: PR 番号を受け取り、PR を取得してレビューし、GitHub にインラインコメント付きのレビューを投稿する。確実な指摘は自動で投稿し、判断が割れるものだけユーザーに確認する。
 argument-hint: "<PR番号> [--dry-run]"
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api:*), Bash(git fetch:*), Bash(git show:*), Read, Grep, Glob, AskUserQuestion
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api:*), Bash(git fetch:*), Bash(git show:*), Read, Write, Grep, Glob, AskUserQuestion
 ---
 
 # /review-pr
@@ -29,13 +29,16 @@ PR をレビューし、1 つの GitHub レビュー（インラインコメン�
 
 ```bash
 gh pr view N --json number,title,body,author,state,isDraft,headRefOid,baseRefName,url,files
-gh pr diff N
+gh api repos/{owner}/{repo}/pulls/N/files --paginate
 gh api user --jq .login
 gh api repos/{owner}/{repo}/pulls/N/comments --paginate
 gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 ```
 
-- `state` が `CLOSED` / `MERGED` の場合は、続行するかを AskUserQuestion で聞く。
+- 差分はファイル単位で `pulls/N/files` の `patch` から読む（`gh pr diff` で丸ごと読むと、ロックファイルなどで中身が膨れる）。
+  - `pnpm-lock.yaml` などのロックファイル、画像（`*.ico` `*.png` など）、`patch` の無いバイナリは読まない。
+  - 大きくて `patch` が省略されているファイルは、下の `git show FETCH_HEAD:<path>` で読む。
+- `state` が `CLOSED` / `MERGED` の場合は、続行するかを AskUserQuestion で聞く（`--dry-run` のときは聞かずに続行する）。
 - 既存のレビューコメントと同じ内容の指摘は出さない（未解決のまま残っているものは、総評で「未対応」として触れてよい）。
 - 差分の前後の文脈が必要なときは、作業ツリーを変えずに読む:
 
@@ -66,25 +69,36 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 
 各指摘に次の 2 つを付ける。
 
-- **重要度**: `must`（直さないとマージできない） / `should`（直すべき） / `nit`（細かい点・対応任意）
+- **ラベル**: 実装エージェントがどう動けばよいかで分ける。
+
+  | ラベル | 意味 | 実装エージェントの対応 |
+  |---|---|---|
+  | `must` | 直さないとマージできない | 必ず直す |
+  | `should` | 直すべき | 原則直す。直さないなら理由を返信する |
+  | `q` | 意図の確認 | コードは触らず、返信で答える |
+  | `imo` | 好みや別案の提案（設計・書き方についての意見） | 任意。採用しないなら返信は一言でよい |
+  | `nit` | 細かい点（表記・命名・整形など、迷う余地のない小さな問題） | 任意 |
+
 - **確度**: `確実`（コードと ADR から一意に言える） / `判断が要る`（設計判断や仕様の解釈が割れる、意図が読めない）
 
 コメント本文の書き方（実装エージェントが読む前提）:
 
-- 先頭に `[must]` / `[should]` / `[nit]` を付ける。
+- 先頭に `[must]` / `[should]` / `[q]` / `[imo]` / `[nit]` を付ける。
 - 1 コメントにつき論点は 1 つ。
 - 「問題 → 理由 → 直し方」の順に日本語で書く。直し方は **何をどう変えれば完了か** が分かるように具体的に書く。「検討してください」のような曖昧な書き方はしない。
 - 根拠が ADR やテストリストにあるときは、そのパスを示す（例: `docs/decisions/0003-errors-and-notification.md` の「決定」）。
 - 直し方が数行で済むときは ```` ```suggestion ```` ブロックを使う。
-- `nit` には「（対応任意）」と書き添える。
+- `q` は「何を答えてほしいか」を箇条書きで示し、コードの変更は求めない。
+- `imo` と `nit` には「（対応任意）」と書き添える。
 
 ## 5. 判断が要るものだけ確認する
 
 - **確度が `確実` の指摘は確認せずに投稿対象にする。**
-- **確度が `判断が要る` の指摘** は、AskUserQuestion で 1 件ずつ聞く（1 回に最大 4 問。多ければ複数回に分ける）。質問文には、ファイル:行、指摘の要約、判断が割れる理由を入れる。選択肢:
-  - 投稿する
-  - 質問の形にして投稿する（実装エージェントに意図の説明を求める）
+- **確度が `判断が要る` の指摘** は、AskUserQuestion で聞く。1 件につき 1 問とし、1 回の AskUserQuestion で最大 4 問までまとめる（多ければ複数回に分ける）。質問文には、ファイル:行、指摘の要約、判断が割れる理由を入れる。選択肢:
+  - 投稿する（付けたラベルのまま）
+  - 質問の形にして投稿する（ラベルを `[q]` にして、実装エージェントに意図の説明を求める）
   - 投稿しない
+  - 選択肢以外の回答が来たら、その内容を反映して指摘を書き直す
 - **レビューの種別（event）**:
   - PR の作者が `gh api user` のログインと同じ場合は、GitHub の制約で `COMMENT` に固定する（質問しない）。クラウド側の実装は自分のアカウントで PR を作るので、通常はこれになる。
   - それ以外の場合、`must` があれば `REQUEST_CHANGES`、無ければ `COMMENT` を既定にする。`APPROVE` にするかどうかは必ずユーザーに聞く。
@@ -94,7 +108,7 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 
 指摘をすべてまとめて、1 つのレビューとして投稿する。
 
-1. コメントを付ける行が、`gh pr diff` のハンクの範囲内（新しい側の行番号）にあるかを確かめる。範囲外の指摘はインラインにせず、レビュー本文に回す。
+1. コメントを付ける行が、そのファイルの `patch` のハンクの範囲内（新しい側の行番号）にあるかを確かめる。範囲外の指摘はインラインにせず、レビュー本文に回す。
 2. スクラッチパッドのディレクトリに payload の JSON を書く:
 
    ```json
@@ -118,13 +132,15 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
    ## 対応チェックリスト
    - [ ] [must] `path:line` 要約
    - [ ] [should] `path:line` 要約
+   - [ ] [q] `path:line` 要約（返信で回答）
+   - [ ] [imo] `path:line` 要約（対応任意）
    - [ ] [nit] `path:line` 要約（対応任意）
 
    ## 差分外の指摘
    <インラインにできなかった指摘。無ければこの見出しごと省く>
    ```
 
-   チェックリストは must → should → nit の順に並べ、実装エージェントが上から順に対応できるようにする。
+   チェックリストは must → should → q → imo → nit の順に並べ、実装エージェントが上から順に対応できるようにする。
 
 3. `--dry-run` の場合は、payload を表示して投稿せずに終了する。
 4. そうでなければ投稿する:
@@ -140,5 +156,5 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 短く返す:
 
 - 投稿したレビューの URL（レスポンスの `html_url`）と種別（event）
-- 件数（must / should / nit）
+- 件数（must / should / q / imo / nit）
 - 投稿しなかった指摘があれば、その一覧と理由
