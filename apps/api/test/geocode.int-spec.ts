@@ -19,14 +19,12 @@ describe('GET /geocode/reverse', () => {
   // （キャッシュに当たれば制御の対象にならないことも、これで確かめる）
   const { geocoder, reverse } = fakeGeocoder(60_000);
   let t: TestApp;
-  let db: DataSource;
 
   const get = (query: Record<string, number | string>) =>
     request(t.app.getHttpServer()).get('/geocode/reverse').query(query);
 
   beforeAll(async () => {
     t = await startTestApp({ overrides: [{ token: REVERSE_GEOCODER, useValue: geocoder }] });
-    db = t.app.get(DataSource);
   });
   afterAll(async () => {
     await t?.close();
@@ -52,19 +50,6 @@ describe('GET /geocode/reverse', () => {
     expect(res.body.address).toBe('東京都千代田区丸の内一丁目');
     expect(reverse).not.toHaveBeenCalled();
   });
-
-  it('キャッシュの保持期間を過ぎた結果は使わない', async () => {
-    await db.query("UPDATE geocode_cache SET expires_at = now() - interval '1 second'");
-    reverse.mockResolvedValueOnce('新しい住所');
-
-    const res = await request(t.app.getHttpServer())
-      .get('/geocode/reverse')
-      .query({ lat: 35.681236, lng: 139.767125 })
-      .timeout(70_000);
-
-    expect(res.body.address).toBe('新しい住所');
-    expect(reverse).toHaveBeenCalledTimes(1);
-  }, 70_000);
 
   it('入力の検証は検索 API と同じ形式で VALIDATION_FAILED', async () => {
     const res = await get({ lat: 91, lng: 139 });
@@ -100,6 +85,17 @@ describe('GET /geocode/reverse（取得元の結果とエラー）', () => {
     expect(first.body.address).toBeNull();
     expect(second.body.address).toBeNull();
     expect(reverse).toHaveBeenCalledTimes(1);
+  });
+
+  it('キャッシュの保持期間を過ぎた結果は使わない', async () => {
+    reverse.mockResolvedValueOnce('古い住所').mockResolvedValueOnce('新しい住所');
+    await get(33);
+    await t.app.get(DataSource).query("UPDATE geocode_cache SET expires_at = now() - interval '1 second'");
+
+    const res = await get(33);
+
+    expect(res.body.address).toBe('新しい住所');
+    expect(reverse).toHaveBeenCalledTimes(2);
   });
 
   it('取得元のエラーは 502 と GEOCODE_UPSTREAM_UNAVAILABLE。エラーはキャッシュしない', async () => {

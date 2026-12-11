@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { InitialSchema1765400000000 } from './database/migrations/1765400000000-initial-schema.ts';
+import { GeocodeCache1765410000000 } from './database/migrations/1765410000000-geocode-cache.ts';
+import { GeocodeModule } from './geocode/geocode.module.ts';
 import { HealthController } from './health/health.controller.ts';
 import { ImportRun } from './import/import-run.entity.ts';
 import { ImportModule } from './import/import.module.ts';
@@ -14,7 +16,7 @@ import { SpotsModule } from './spots/spots.module.ts';
         type: 'postgres',
         url: process.env.DATABASE_URL,
         entities: [ImportRun],
-        migrations: [InitialSchema1765400000000],
+        migrations: [InitialSchema1765400000000, GeocodeCache1765410000000],
         // 起動時にマイグレーションを適用する（スキーマはマイグレーションだけで管理する）
         migrationsRun: true,
         synchronize: false,
@@ -22,6 +24,7 @@ import { SpotsModule } from './spots/spots.module.ts';
     }),
     ImportModule,
     SpotsModule,
+    GeocodeModule,
   ],
   controllers: [HealthController],
 })
