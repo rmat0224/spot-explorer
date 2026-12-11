@@ -11,10 +11,7 @@ describe("fetchAddress（逆ジオコーディング API の呼び出し）", ()
   it("中心の座標を、逆ジオコーディング API（/geocode/reverse）のクエリとして送る", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ address: null, lat: 35.68, lng: 139.76 }));
 
-    await createFetchAddress(createClient<paths>({ baseUrl: "http://web.test/api", fetch }))(
-      CENTER,
-      new AbortController().signal,
-    );
+    await setup(fetch)(CENTER, new AbortController().signal);
 
     const url = new URL((fetch.mock.calls[0]![0] as Request).url);
     expect(url.pathname).toBe("/api/geocode/reverse");
