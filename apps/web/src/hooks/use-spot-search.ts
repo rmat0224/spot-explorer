@@ -9,7 +9,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export type SearchSpots = (circle: Circle, signal: AbortSignal) => Promise<SearchSpotsResponse>;
 export type SearchStatus = "idle" | "loading" | "success" | "error";
 
-type State = { status: SearchStatus; result?: SearchResult; errorCode?: string };
+type State = { status: SearchStatus; result?: SearchResult; errorCode?: string; errorReferenceId?: string };
 
 /**
  * 地図の中心と半径からスポットを検索する（ADR-0004）。
@@ -44,11 +44,12 @@ export function useSpotSearch(circle: Circle, search: SearchSpots) {
         setState({ status: "success", result });
       } catch (error) {
         if (controller.signal.aborted) return;
-        const code = (error as { code?: unknown }).code;
+        const { code, referenceId } = error as { code?: unknown; referenceId?: unknown };
         setState((current) => ({
           ...current,
           status: "error",
           errorCode: typeof code === "string" ? code : "fallback",
+          errorReferenceId: typeof referenceId === "string" ? referenceId : undefined,
         }));
       }
     }, SEARCH_DEBOUNCE_MS);
@@ -65,5 +66,6 @@ export function useSpotSearch(circle: Circle, search: SearchSpots) {
     truncated: state.result?.truncated ?? false,
     circle: state.result?.circle,
     errorCode: state.errorCode,
+    errorReferenceId: state.errorReferenceId,
   };
 }

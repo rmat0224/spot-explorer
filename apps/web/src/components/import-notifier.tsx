@@ -3,22 +3,10 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
+import { copyReferenceId } from "@/lib/copy-reference-id";
 import { loadDismissedImports, rememberDismissedImport } from "@/lib/dismissed-imports";
 import { decideImportToast } from "@/lib/import-toast";
 import { messages } from "@/lib/messages";
-
-/** 参照 ID をクリップボードにコピーし、結果を知らせる（クリップボードは HTTPS か localhost でのみ使える） */
-const copyReferenceId = (referenceId: string): void => {
-  const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-  if (!clipboard) {
-    toast.error(messages.ui.copyFailed);
-    return;
-  }
-  clipboard.writeText(referenceId).then(
-    () => toast.success(messages.ui.copied),
-    () => toast.error(messages.ui.copyFailed),
-  );
-};
 
 /**
  * 起動時の取り込み結果を、画面を開いたときにトーストで知らせる（ADR-0003）。
@@ -38,7 +26,7 @@ export function ImportNotifier() {
         const show = notice.kind === "error" ? toast.error : toast.warning;
         show(notice.message, {
           id: notice.referenceId,
-          description: messages.ui.importDetail(notice.code, notice.referenceId),
+          description: messages.ui.errorDetail(notice.code, notice.referenceId),
           duration: notice.persistent ? Number.POSITIVE_INFINITY : 8_000,
           action: { label: messages.ui.copy, onClick: () => copyReferenceId(notice.referenceId) },
           onDismiss: dismiss,
