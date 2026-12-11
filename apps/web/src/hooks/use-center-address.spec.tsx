@@ -79,9 +79,9 @@ describe("useCenterAddress（地図の中心の住所）", () => {
     expect(result.current.address).toBe("最初の住所");
   });
 
-  it("取得に失敗したら、エラーの状態とエラーコードを返す", async () => {
+  it("取得に失敗したら、エラーの状態とエラーコード・参照 ID を返す", async () => {
     const fetchAddress = vi.fn<FetchAddress>(async () => {
-      throw Object.assign(new Error("x"), { code: "GEOCODE_UPSTREAM_TIMEOUT" });
+      throw Object.assign(new Error("x"), { code: "GEOCODE_UPSTREAM_TIMEOUT", referenceId: "ref-1" });
     });
     const { result } = setup(fetchAddress);
 
@@ -89,7 +89,11 @@ describe("useCenterAddress（地図の中心の住所）", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(result.current).toMatchObject({ status: "error", errorCode: "GEOCODE_UPSTREAM_TIMEOUT" });
+    expect(result.current).toMatchObject({
+      status: "error",
+      errorCode: "GEOCODE_UPSTREAM_TIMEOUT",
+      errorReferenceId: "ref-1",
+    });
   });
 
   it("ドラッグ中は設定した間隔ごとにしか API を呼ばない", async () => {
