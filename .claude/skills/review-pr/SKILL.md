@@ -3,7 +3,7 @@ name: review-pr
 description: PR 番号を受け取り、PR を取得してレビューし、GitHub にインラインコメント付きのレビューを投稿する。確実な指摘は自動で投稿し、判断が割れるものだけユーザーに確認する。
 argument-hint: "<PR番号> [--dry-run]"
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api:*), Bash(git fetch:*), Bash(git show:*), Read, Write, Grep, Glob, AskUserQuestion
+allowed-tools: Bash(gh pr view:*), Bash(gh api user --jq .login), Bash(gh api --method GET repos/{owner}/{repo}/pulls/:*), Bash(gh api --method POST repos/{owner}/{repo}/pulls/:*), Bash(gh api --method POST repos/{owner}/{repo}/issues/:*), Bash(git fetch:*), Bash(git show:*), Read, Write, Grep, Glob, AskUserQuestion
 ---
 
 # /review-pr
@@ -17,6 +17,13 @@ PR をレビューし、1 つの GitHub レビュー（インラインコメン�
 - 実装はクラウド側の Claude セッションが担当し、PR もそこから作られる。ローカルには PR のブランチが無い前提で動く。
 - 投稿したコメントは **実装担当のエージェントが読んで修正する**。人間向けの感想ではなく、そのまま作業指示として使える書き方にする。
 
+## GitHub への操作の範囲
+
+- GitHub に対して行うのは、PR 情報の読み取り（GET）と、レビュー・PR コメントの投稿（POST）だけ。
+- `gh api` は必ず `gh api --method GET ...` / `gh api --method POST ...` の形で、`--method` をパスより前に 1 回だけ書く。`{owner}` / `{repo}` は書き換えずにそのまま使う（gh が自動で埋める。許可の照合もこの形で行う）。
+- `PUT` / `PATCH` / `DELETE`、PR のマージ・クローズ、ラベルやレビュアーの変更、既存のコメントの編集・削除はしない。
+- 上の形に合わないコマンドは確認が入る。その場合は形を直して実行し直す。
+
 ## 1. 引数チェック
 
 - `$ARGUMENTS` から PR 番号（正の整数、先頭の `#` は除去）と `--dry-run` フラグを取り出す。
@@ -29,10 +36,10 @@ PR をレビューし、1 つの GitHub レビュー（インラインコメン�
 
 ```bash
 gh pr view N --json number,title,body,author,state,isDraft,headRefOid,baseRefName,url,files
-gh api repos/{owner}/{repo}/pulls/N/files --paginate
+gh api --method GET repos/{owner}/{repo}/pulls/N/files --paginate
 gh api user --jq .login
-gh api repos/{owner}/{repo}/pulls/N/comments --paginate
-gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
+gh api --method GET repos/{owner}/{repo}/pulls/N/comments --paginate
+gh api --method GET repos/{owner}/{repo}/pulls/N/reviews --paginate
 ```
 
 - 差分はファイル単位で `pulls/N/files` の `patch` から読む（`gh pr diff` で丸ごと読むと、ロックファイルなどで中身が膨れる）。
@@ -131,7 +138,7 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 3. `--dry-run` でなければ投稿する:
 
    ```bash
-   gh api repos/{owner}/{repo}/pulls/N/reviews --method POST --input <review.json のパス>
+   gh api --method POST repos/{owner}/{repo}/pulls/N/reviews --input <review.json のパス>
    ```
 
    - `422`（行が差分の範囲外など）で失敗したら、エラーに出たコメントを ② の「差分外の指摘」に移して、1 回だけ再送する。それでも失敗したら、エラーの内容をそのままユーザーに伝えて止める（② も投稿しない）。
@@ -140,7 +147,7 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 4. 投稿したレビューのコメントを取得し、各コメントの URL（`html_url`）を控える:
 
    ```bash
-   gh api repos/{owner}/{repo}/pulls/N/reviews/<レスポンスの id>/comments --paginate
+   gh api --method GET repos/{owner}/{repo}/pulls/N/reviews/<レスポンスの id>/comments --paginate
    ```
 
    `path` と `line` で ① の指摘と突き合わせる。
@@ -176,7 +183,7 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
 2. 投稿する:
 
    ```bash
-   gh api repos/{owner}/{repo}/issues/N/comments --method POST --input <summary.json のパス>
+   gh api --method POST repos/{owner}/{repo}/issues/N/comments --input <summary.json のパス>
    ```
 
    失敗した場合は、① はもう投稿済みなので止めずに、エラーの内容と総評本文をユーザーに見せる（手で貼れるように）。
