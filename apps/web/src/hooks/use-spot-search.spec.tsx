@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { SearchSpotsResponse } from "@/lib/api/types";
 import type { Circle } from "@/lib/search-reuse";
-import { SEARCH_DEBOUNCE_MS, useSpotSearch } from "./use-spot-search";
+import { SEARCH_DEBOUNCE_MS, type SearchSpots, useSpotSearch } from "./use-spot-search";
 
 const TOKYO = { lat: 35.681236, lng: 139.767125 };
 const response = (names: string[], truncated = false): SearchSpotsResponse => ({
@@ -32,7 +32,7 @@ describe("useSpotSearch（検索の制御）", () => {
     });
 
   it("地図の移動が止まってから debounce 後に検索する", async () => {
-    const search = vi.fn(async () => response(["A"]));
+    const search = vi.fn<SearchSpots>(async () => response(["A"]));
     const { result } = setup(search);
 
     expect(search).not.toHaveBeenCalled();
@@ -46,7 +46,7 @@ describe("useSpotSearch（検索の制御）", () => {
   });
 
   it("debounce の間に続けて動かしても、最後の位置で 1 回だけ検索する", async () => {
-    const search = vi.fn(async () => response(["A"]));
+    const search = vi.fn<SearchSpots>(async () => response(["A"]));
     const { rerender } = setup(search);
 
     rerender({ center: { lat: 35.7, lng: 139.8 }, radiusKm: 10 });
@@ -121,7 +121,7 @@ describe("useSpotSearch（検索の制御）", () => {
   });
 
   it("半径の変更でも検索する", async () => {
-    const search = vi.fn(async () => response(["A"]));
+    const search = vi.fn<SearchSpots>(async () => response(["A"]));
     const { rerender } = setup(search);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
@@ -137,7 +137,7 @@ describe("useSpotSearch（検索の制御）", () => {
   });
 
   it("新しい円が前回の円の内側なら API を呼ばずに、前回の結果から絞り込む", async () => {
-    const search = vi.fn(async () => response(["A", "B"]));
+    const search = vi.fn<SearchSpots>(async () => response(["A", "B"]));
     const { result, rerender } = setup(search);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
@@ -154,7 +154,7 @@ describe("useSpotSearch（検索の制御）", () => {
   });
 
   it("検索に失敗したら、エラーの状態とエラーコードを返す", async () => {
-    const search = vi.fn(async () => {
+    const search = vi.fn<SearchSpots>(async () => {
       throw Object.assign(new Error("x"), { code: "API_UNAVAILABLE" });
     });
     const { result } = setup(search);
