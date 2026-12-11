@@ -65,7 +65,7 @@
 
 ```
 spots         id(uuid), name, category, address(null可), location(geography), created_at
-import_runs   id, file_checksum, status(succeeded|partially_succeeded|failed),
+import_runs   id, file_checksum, status(succeeded|partially_succeeded|failed), error_code(null可),
               total_rows, imported_rows, skipped_rows, started_at, finished_at
 import_errors id, import_run_id(FK), row_number, raw_row, reason_code, message
 ```
