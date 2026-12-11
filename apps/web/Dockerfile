@@ -1,5 +1,5 @@
 # ビルドコンテキストはリポジトリ直下（docker-compose.yml を参照）
-FROM node:24-slim AS base
+FROM node:24.24.0-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable
 WORKDIR /app
@@ -15,7 +15,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 COPY apps/web apps/web
 RUN pnpm --filter web build
 
-FROM node:24-slim AS runner
+FROM node:24.24.0-slim AS runner
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 COPY --from=build /app/apps/web/.next/standalone ./

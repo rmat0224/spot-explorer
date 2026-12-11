@@ -1,5 +1,5 @@
 # ビルドコンテキストはリポジトリ直下（docker-compose.yml を参照）
-FROM node:24-slim AS base
+FROM node:24.24.0-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /app
@@ -16,7 +16,7 @@ COPY apps/api apps/api
 RUN pnpm --filter api build \
  && pnpm --filter api deploy --prod --legacy /out
 
-FROM node:24-slim AS runner
+FROM node:24.24.0-slim AS runner
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=build /out/package.json ./
