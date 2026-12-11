@@ -43,7 +43,7 @@ export const messages = {
     REQUEST_FAILED: "リクエストを処理できませんでした",
     INTERNAL_ERROR: "サーバーでエラーが発生しました",
     GEOCODE_SUPERSEDED: "より新しい住所の取得に置き換えられました",
-    GEOCODE_UPSTREAM_UNAVAILABLE: "住所を取得できませんでした",
+    GEOCODE_UPSTREAM_UNAVAILABLE: "住所の取得元でエラーが発生しました",
     GEOCODE_UPSTREAM_TIMEOUT: "住所の取得が時間切れになりました",
     API_UNAVAILABLE: "サーバーに接続できませんでした",
     API_TIMEOUT: "サーバーの応答が時間切れになりました",
