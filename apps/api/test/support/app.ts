@@ -16,8 +16,9 @@ type Options = {
 /** 実 PostGIS を起動し、本番と同じ設定（configureApp）のアプリを返す */
 export const startTestApp = async ({ controllers = [], env = {} }: Options = {}): Promise<TestApp> => {
   const container = await startPostgis();
-  process.env.DATABASE_URL = container.getConnectionUri();
-  Object.assign(process.env, env);
+  // 環境変数は close() で元に戻す（後から実行されるテストに残さない）
+  vi.stubEnv('DATABASE_URL', container.getConnectionUri());
+  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
   const app = moduleRef.createNestApplication();
@@ -29,6 +30,7 @@ export const startTestApp = async ({ controllers = [], env = {} }: Options = {})
     close: async () => {
       await app.close();
       await container.stop();
+      vi.unstubAllEnvs();
     },
   };
 };
