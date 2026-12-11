@@ -1,17 +1,27 @@
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { AppModule } from '../../src/app.module.ts';
+import { configureApp } from '../../src/bootstrap.ts';
 import { startPostgis } from './postgis.ts';
 
 export type TestApp = { app: INestApplication; container: StartedPostgreSqlContainer; close: () => Promise<void> };
 
-/** 実 PostGIS を起動し、そこに接続したアプリを返す（マイグレーションは起動時に実行される） */
-export const startTestApp = async (): Promise<TestApp> => {
+type Options = {
+  /** テスト専用のコントローラー（想定外の例外を起こす等） */
+  controllers?: Type[];
+  env?: Record<string, string>;
+};
+
+/** 実 PostGIS を起動し、本番と同じ設定（configureApp）のアプリを返す */
+export const startTestApp = async ({ controllers = [], env = {} }: Options = {}): Promise<TestApp> => {
   const container = await startPostgis();
   process.env.DATABASE_URL = container.getConnectionUri();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  Object.assign(process.env, env);
+
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
   const app = moduleRef.createNestApplication();
+  configureApp(app);
   await app.init();
   return {
     app,
