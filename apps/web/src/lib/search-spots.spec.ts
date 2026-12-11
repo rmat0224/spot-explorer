@@ -19,7 +19,10 @@ describe("searchSpots（検索 API の呼び出し）", () => {
       Response.json({ code: "VALIDATION_FAILED", message: "x", referenceId: "r" }, { status: 400 }),
     );
 
-    await expect(search(CIRCLE, new AbortController().signal)).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    await expect(search(CIRCLE, new AbortController().signal)).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+      referenceId: "r",
+    });
   });
 
   it("通信自体が失敗したら（オフラインなど）、API_UNAVAILABLE の例外にする", async () => {
