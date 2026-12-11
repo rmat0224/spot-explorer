@@ -42,8 +42,14 @@ for _ in 1 2; do
   [[ "${geo}" == *'"address":"'* ]] || { echo "住所の応答が想定と異なります"; exit 1; }
 done
 
-echo "==> Web: GET /"
-curl -fsS -o /dev/null "http://localhost:${WEB_PORT}/"
+echo "==> Web: GET /api/spots（Web が API へ中継する）"
+proxied="$(curl -fsS "http://localhost:${WEB_PORT}/api/spots?lat=35.681236&lng=139.767125&radiusKm=10")"
+[[ "$(grep -o '"distanceMeters"' <<<"${proxied}" | wc -l | tr -d ' ')" == "13" ]] || { echo "中継した検索結果が想定と異なります"; exit 1; }
+echo "    13 件"
+
+echo "==> Web: GET /（地図のスタイル URL は実行時の環境変数から読む）"
+page="$(curl -fsS "http://localhost:${WEB_PORT}/")"
+[[ "${page}" == *"${MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}"* ]] || { echo "地図のスタイル URL が画面に渡っていません"; exit 1; }
 echo "    200 OK"
 
 echo "==> スモークテスト成功"

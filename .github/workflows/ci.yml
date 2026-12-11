@@ -24,6 +24,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # API の OpenAPI の定義とフロントの型が、コミット済みのものと一致する（API とフロントのずれを検出する）
+      - name: 生成した API の型が最新か
+        run: pnpm generate:api && git diff --exit-code -- apps/api/openapi.json apps/web/src/lib/api/schema.d.ts
       - run: pnpm lint
       - run: pnpm typecheck
       # 結合テストは Testcontainers で実 PostGIS を起動する（ランナーの Docker を使う）
