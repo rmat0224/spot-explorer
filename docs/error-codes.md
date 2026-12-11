@@ -8,6 +8,7 @@
 | コード | 意味 |
 |---|---|
 | `IMPORT_FILE_UNREADABLE` | ファイルが存在しない、または読み込めない（文字コード不正を含む） |
+| `IMPORT_CSV_MALFORMED` | CSV の書式が不正（閉じていないクォートなど）。以降の行を区切れないため、行単位でスキップできない |
 | `IMPORT_HEADER_INVALID` | ヘッダーが想定と一致しない |
 | `IMPORT_NO_VALID_ROWS` | 有効な行が1件もない |
 | `IMPORT_UNEXPECTED` | 想定外のエラー |
@@ -21,6 +22,7 @@
 | `ROW_NOT_A_NUMBER` | 緯度・経度が数値でない |
 | `ROW_LAT_OUT_OF_RANGE` | 緯度が -90〜90 の範囲外 |
 | `ROW_LNG_OUT_OF_RANGE` | 経度が -180〜180 の範囲外 |
+| `ROW_INVALID_CHARACTER` | 値に NUL 文字（U+0000）を含む。データベースに保存できない |
 | `ROW_DUPLICATE_IN_FILE` | 先行する行と同一内容（前後の空白を除いた全列一致）。最初の行は取り込まれる |
 
 ## API

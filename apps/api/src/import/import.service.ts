@@ -32,22 +32,21 @@ export class ImportService {
     let totalRows = 0;
     let rowErrors: RowError[] = [];
 
-    const finish = (status: ImportStatus, importedRows: number, errorCode: string | null): Promise<ImportRun> =>
-      this.record(
-        Object.assign(new ImportRun(), {
-          id: randomUUID(),
-          fileChecksum,
-          status,
-          errorCode,
-          totalRows,
-          importedRows,
-          skippedRows: totalRows - importedRows,
-          startedAt,
-          finishedAt: new Date(),
-        }),
-        rowErrors,
-      );
+    const build = (status: ImportStatus, importedRows: number, errorCode: string | null): ImportRun =>
+      Object.assign(new ImportRun(), {
+        id: randomUUID(),
+        fileChecksum,
+        status,
+        errorCode,
+        totalRows,
+        importedRows,
+        // 失敗した回は、行をスキップしたわけではないため 0 とする
+        skippedRows: status === ImportStatus.FAILED ? 0 : totalRows - importedRows,
+        startedAt,
+        finishedAt: new Date(),
+      });
 
+    let run: ImportRun;
     try {
       const bytes = await this.read(filePath);
       fileChecksum = createHash('sha256').update(bytes).digest('hex');
@@ -65,21 +64,25 @@ export class ImportService {
         await this.insertSpots(manager, spots);
       });
 
-      const run = await finish(
-        errors.length > 0 ? ImportStatus.PARTIALLY_SUCCEEDED : ImportStatus.SUCCEEDED,
-        spots.length,
-        null,
-      );
+      run = build(errors.length > 0 ? ImportStatus.PARTIALLY_SUCCEEDED : ImportStatus.SUCCEEDED, spots.length, null);
       this.logger.log(
         `取り込み完了: ${run.importedRows}/${run.totalRows} 件（スキップ ${run.skippedRows} 件）参照ID=${run.id}`,
       );
-      return run;
     } catch (error) {
       const code = error instanceof FatalImportError ? error.code : ErrorCode.IMPORT_UNEXPECTED;
-      const run = await finish(ImportStatus.FAILED, 0, code);
+      run = build(ImportStatus.FAILED, 0, code);
       this.logger.error(`取り込み失敗: ${code} 参照ID=${run.id}`, error instanceof Error ? error.stack : String(error));
-      return run;
     }
+
+    // 記録は入れ替えとは別に書く。記録に失敗しても、取り込みの結果は変えず、例外も外に出さない
+    // （起動時の取り込みの失敗でアプリを止めない。ADR-0003）
+    await this.record(run, rowErrors).catch((error: unknown) => {
+      this.logger.error(
+        `取り込みの記録に失敗: 参照ID=${run.id} 状態=${run.status}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    });
+    return run;
   }
 
   /** スポットを一括登録する。ST_MakePoint は (経度, 緯度) の順であることに注意 */
@@ -106,9 +109,9 @@ export class ImportService {
     }
   }
 
-  private async record(run: ImportRun, errors: RowError[]): Promise<ImportRun> {
+  private async record(run: ImportRun, errors: RowError[]): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await manager.save(run);
+      await manager.insert(ImportRun, run);
       if (errors.length > 0) {
         await manager.query(
           `INSERT INTO import_errors (import_run_id, row_number, raw_row, reason_code, message)
@@ -116,13 +119,13 @@ export class ImportService {
           [
             run.id,
             errors.map((e) => e.lineNumber),
-            errors.map((e) => e.raw),
+            // NUL（U+0000）は text 型に保存できないため、置換文字に置き換えて残す
+            errors.map((e) => e.raw.replaceAll('\u0000', '\uFFFD')),
             errors.map((e) => e.code),
             errors.map((e) => e.message),
           ],
         );
       }
     });
-    return run;
   }
 }
