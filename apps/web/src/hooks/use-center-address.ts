@@ -8,7 +8,13 @@ import { createThrottle, type Throttled } from "@/lib/throttle";
 /** 住所を取得する。住所がない地点は null。エラーは { code } を持つ例外 */
 export type FetchAddress = (center: LatLng, signal: AbortSignal) => Promise<string | null>;
 
-type State = { status: "idle" | "loading" | "success" | "error"; address?: string | null; errorCode?: string };
+type State = {
+  status: "idle" | "loading" | "success" | "error";
+  address?: string | null;
+  errorCode?: string;
+  /** API が返した参照 ID（通信自体の失敗のときはない） */
+  errorReferenceId?: string;
+};
 
 // Nominatim の利用方針（1 秒 1 回）に合わせる。バックでも同じ上限を守っている（ADR-0005）
 export const ADDRESS_INTERVAL_MS = 1_000;
@@ -47,7 +53,7 @@ export function useCenterAddress(center: LatLng, fetchAddress: FetchAddress, int
         },
         (error: unknown) => {
           if (current.signal.aborted || key !== latestKey.current) return;
-          const code = (error as { code?: unknown }).code;
+          const { code, referenceId } = error as { code?: unknown; referenceId?: unknown };
           if (code === "GEOCODE_SUPERSEDED") {
             setState((previous) => ({ ...previous, status: previous.address === undefined ? "idle" : "success" }));
             return;
@@ -56,6 +62,7 @@ export function useCenterAddress(center: LatLng, fetchAddress: FetchAddress, int
             ...previous,
             status: "error",
             errorCode: typeof code === "string" ? code : "fallback",
+            errorReferenceId: typeof referenceId === "string" ? referenceId : undefined,
           }));
         },
       );

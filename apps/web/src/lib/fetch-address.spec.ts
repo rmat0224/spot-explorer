@@ -21,6 +21,8 @@ describe("fetchAddress（逆ジオコーディング API の呼び出し）", ()
 
     await expect(fetchAddress(CENTER, new AbortController().signal)).rejects.toMatchObject({
       code: "GEOCODE_SUPERSEDED",
+      // 問い合わせ時に運営がログを引くための参照 ID（ADR-0003。検索と同じ）
+      referenceId: "r",
     });
   });
 
