@@ -146,7 +146,7 @@ describe('GET /geocode/reverse（呼び出し間隔の制御）', () => {
     const as = (clientId: string, lat: number) =>
       request(t.app.getHttpServer()).get('/geocode/reverse').set('x-client-id', clientId).query({ lat, lng: 139 });
 
-    const [a, b] = await Promise.all([as('利用者A', 51), as('利用者B', 52)]);
+    const [a, b] = await Promise.all([as('client-a', 51), as('client-b', 52)]);
 
     expect([a.status, b.status]).toEqual([200, 200]);
     expect([a.body.address, b.body.address]).toEqual(['住所51', '住所52']);
