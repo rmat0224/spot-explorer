@@ -82,6 +82,7 @@ export function Explorer({ config }: Props) {
             maxResults={MAX_RESULTS}
             radiusKm={radiusKm}
             errorCode={search.errorCode}
+            errorReferenceId={search.errorReferenceId}
             onWiden={setRadiusKm}
           />
           <button
