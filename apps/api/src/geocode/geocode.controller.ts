@@ -16,6 +16,7 @@ export class GeocodeController {
   @ApiResponse({ status: 409, type: ErrorResponse, description: 'GEOCODE_SUPERSEDED（より新しいリクエストに置き換えられた。エラーとして扱わない）' })
   @ApiResponse({ status: 502, type: ErrorResponse, description: 'GEOCODE_UPSTREAM_UNAVAILABLE' })
   @ApiResponse({ status: 504, type: ErrorResponse, description: 'GEOCODE_UPSTREAM_TIMEOUT' })
+  @ApiResponse({ status: 499, type: ErrorResponse, description: 'REQUEST_FAILED（待機中に利用者が接続を切った。利用者には届かない）' })
   @ApiHeader({
     name: 'x-client-id',
     required: false,
