@@ -277,6 +277,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description REQUEST_FAILED（待機中に利用者が接続を切った。利用者には届かない） */
+            499: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description GEOCODE_UPSTREAM_UNAVAILABLE */
             502: {
                 headers: {

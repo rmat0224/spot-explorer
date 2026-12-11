@@ -17,7 +17,11 @@ export const createFetchAddress =
         throw Object.assign(new Error("住所の API に接続できません"), { code: "API_UNAVAILABLE", cause: error });
       });
     if (!result.data) {
-      throw Object.assign(new Error("住所の取得に失敗しました"), { code: result.error?.code ?? "API_UNAVAILABLE" });
+      throw Object.assign(new Error("住所の取得に失敗しました"), {
+        code: result.error?.code ?? "API_UNAVAILABLE",
+        // 問い合わせ時に運営がログを引くための参照 ID（ADR-0003）
+        referenceId: result.error?.referenceId,
+      });
     }
     return result.data.address;
   };

@@ -147,9 +147,9 @@
           },
           {
             "name": "x-client-id",
-            "required": false,
             "in": "header",
             "description": "利用者（ブラウザのタブ）ごとの ID。待機中のリクエストを置き換える単位。省略時はすべて同じ利用者として扱う",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -178,6 +178,16 @@
           },
           "409": {
             "description": "GEOCODE_SUPERSEDED（より新しいリクエストに置き換えられた。エラーとして扱わない）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "499": {
+            "description": "REQUEST_FAILED（待機中に利用者が接続を切った。利用者には届かない）",
             "content": {
               "application/json": {
                 "schema": {

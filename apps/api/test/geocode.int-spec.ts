@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import {
@@ -188,5 +189,48 @@ describe('GET /geocode/reverse（キャッシュは呼び出し間隔の制御�
 
     expect(res.body.address).toBe('東京都千代田区丸の内一丁目');
     expect(reverse).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /geocode/reverse（待機中に利用者が離れたリクエスト）', () => {
+  // 専用のアプリで、間隔を 1 秒にする
+  const { geocoder, reverse } = fakeGeocoder(1_000);
+  let t: TestApp;
+  const get = (lat: number) => request(t.app.getHttpServer()).get('/geocode/reverse').query({ lat, lng: 139 });
+
+  beforeAll(async () => {
+    t = await startTestApp({ overrides: [{ token: REVERSE_GEOCODER, useValue: geocoder }] });
+  });
+  afterAll(async () => {
+    await t?.close();
+  });
+
+  it('待機中に接続が切れたリクエストは、取得元に送らない（誰も待っていない呼び出しで間隔の枠を使わない）', async () => {
+    reverse.mockImplementation(async ({ lat }) => `住所${lat}`);
+    await get(60); // 呼び出し間隔の計測を始める
+    reverse.mockClear();
+
+    // 待機中（1 秒待ち）に、利用者が接続を切る（中継の時間切れ・タブを閉じた等）
+    await expect(get(61).timeout(200)).rejects.toThrow();
+    // 待機していたら送られていた時刻を過ぎるまで待つ
+    await new Promise((resolve) => setTimeout(resolve, 1_300));
+
+    expect(reverse).not.toHaveBeenCalled();
+  });
+
+  it('利用者の中断は障害ではないため、ログに出さない（Web の中継と同じ扱い）', async () => {
+    reverse.mockImplementation(async ({ lat }) => `住所${lat}`);
+    await get(70); // 呼び出し間隔の計測を始める
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    const error = vi.spyOn(Logger.prototype, 'error');
+
+    await expect(get(71).timeout(200)).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect([...warn.mock.calls, ...error.mock.calls].map(([message]) => String(message))).not.toContainEqual(
+      expect.stringContaining('/geocode/reverse'),
+    );
+    warn.mockRestore();
+    error.mockRestore();
   });
 });
