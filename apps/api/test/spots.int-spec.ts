@@ -133,6 +133,12 @@ describe('GET /spots', () => {
       ['経度が範囲外', { lat: CENTER.lat, lng: 181, radiusKm: 10 }],
       ['半径が 1 km 未満', { ...CENTER, radiusKm: 0.9 }],
       ['半径が 300 km 超', { ...CENTER, radiusKm: 300.1 }],
+      // 空文字や数字でない文字列が 0 などに変換されて通らないこと
+      ['緯度が空文字', { lat: '', lng: CENTER.lng, radiusKm: 10 }],
+      ['経度が空白', { lat: CENTER.lat, lng: ' ', radiusKm: 10 }],
+      ['半径が空文字', { ...CENTER, radiusKm: '' }],
+      ['緯度が 16 進数', { lat: '0x10', lng: CENTER.lng, radiusKm: 10 }],
+      ['半径が指数表記', { ...CENTER, radiusKm: '1e1' }],
     ])('%s場合は 400 と VALIDATION_FAILED', async (_label, query) => {
       const res = await search(query as Record<string, string | number>);
 

@@ -1,6 +1,8 @@
-import { Controller, Get, NotFoundException } from '@nestjs/common';
+import { Controller, Get, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
+import { AppException } from '../errors/app-exception.ts';
+import { ErrorCode } from '../errors/error-codes.ts';
 import { ImportRun } from './import-run.entity.ts';
 
 export type LatestImportResponse = {
@@ -23,7 +25,7 @@ export class ImportsController {
   @Get('latest')
   async latest(): Promise<LatestImportResponse> {
     const [run] = await this.runs.find({ order: { startedAt: 'DESC' }, take: 1 });
-    if (!run) throw new NotFoundException('取り込みの記録がありません');
+    if (!run) throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, '取り込みの記録がありません');
 
     // 行エラーの詳細（元の行データ）は含めない
     return {

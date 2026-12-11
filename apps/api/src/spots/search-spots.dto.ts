@@ -1,26 +1,26 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import { IsNumber, Max, Min } from 'class-validator';
+import { ToDecimal } from '../common/decimal.ts';
 
 export const MAX_RESULTS = 100;
 
 export class SearchSpotsQuery {
   @ApiProperty({ description: '検索の中心の緯度', minimum: -90, maximum: 90, example: 35.681236 })
-  @Type(() => Number)
+  @ToDecimal()
   @IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'lat は数値で指定してください' })
   @Min(-90, { message: 'lat は -90 以上で指定してください' })
   @Max(90, { message: 'lat は 90 以下で指定してください' })
   lat: number;
 
   @ApiProperty({ description: '検索の中心の経度', minimum: -180, maximum: 180, example: 139.767125 })
-  @Type(() => Number)
+  @ToDecimal()
   @IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'lng は数値で指定してください' })
   @Min(-180, { message: 'lng は -180 以上で指定してください' })
   @Max(180, { message: 'lng は 180 以下で指定してください' })
   lng: number;
 
   @ApiProperty({ description: '検索の半径（km）', minimum: 1, maximum: 300, example: 10 })
-  @Type(() => Number)
+  @ToDecimal()
   @IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'radiusKm は数値で指定してください' })
   @Min(1, { message: 'radiusKm は 1 以上で指定してください' })
   @Max(300, { message: 'radiusKm は 300 以下で指定してください' })
