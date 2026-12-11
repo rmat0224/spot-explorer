@@ -55,6 +55,40 @@ describe('NominatimGeocoder', () => {
     await expect(geocoder().reverse({ lat: 30, lng: 145, language: 'ja' })).resolves.toBeNull();
   });
 
+  it('Unable to geocode 以外のエラーの本文は、住所なしではなく UpstreamUnavailableError（30 日キャッシュしない）', async () => {
+    fetchMock.mockResolvedValue(Response.json({ error: 'Internal error' }));
+
+    await expect(geocoder().reverse({ lat: 35, lng: 139, language: 'ja' })).rejects.toBeInstanceOf(
+      UpstreamUnavailableError,
+    );
+  });
+
+  it('address も error もない想定外の本文は UpstreamUnavailableError', async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+
+    await expect(geocoder().reverse({ lat: 35, lng: 139, language: 'ja' })).rejects.toBeInstanceOf(
+      UpstreamUnavailableError,
+    );
+  });
+
+  it('200 で JSON でない本文（HTML など）が返ったら UpstreamUnavailableError', async () => {
+    fetchMock.mockResolvedValue(new Response('<html>maintenance</html>', { status: 200 }));
+
+    await expect(geocoder().reverse({ lat: 35, lng: 139, language: 'ja' })).rejects.toBeInstanceOf(
+      UpstreamUnavailableError,
+    );
+  });
+
+  it('本文を読んでいる間の時間切れは UpstreamTimeoutError', async () => {
+    const response = new Response('{}');
+    vi.spyOn(response, 'json').mockRejectedValue(new DOMException('timeout', 'TimeoutError'));
+    fetchMock.mockResolvedValue(response);
+
+    await expect(geocoder().reverse({ lat: 35, lng: 139, language: 'ja' })).rejects.toBeInstanceOf(
+      UpstreamTimeoutError,
+    );
+  });
+
   it('取得元がエラーを返したら UpstreamUnavailableError', async () => {
     fetchMock.mockResolvedValue(new Response('error', { status: 503 }));
 

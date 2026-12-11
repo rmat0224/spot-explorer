@@ -92,8 +92,11 @@ export interface components {
             referenceId: string;
             /** @enum {string} */
             status: "succeeded" | "partially_succeeded" | "failed";
-            /** @description 致命的エラーのコード（IMPORT_*）。成功時は null */
-            errorCode: string | null;
+            /**
+             * @description 致命的エラーのコード（IMPORT_*）。成功・一部スキップのときは null
+             * @enum {string|null}
+             */
+            errorCode: "IMPORT_FILE_UNREADABLE" | "IMPORT_HEADER_INVALID" | "IMPORT_CSV_MALFORMED" | "IMPORT_NO_VALID_ROWS" | "IMPORT_UNEXPECTED" | null;
             totalRows: number;
             importedRows: number;
             skippedRows: number;
@@ -239,7 +242,10 @@ export interface operations {
                 lat: number;
                 lng: number;
             };
-            header?: never;
+            header?: {
+                /** @description 利用者（ブラウザのタブ）ごとの ID。待機中のリクエストを置き換える単位。省略時はすべて同じ利用者として扱う */
+                "x-client-id"?: string;
+            };
             path?: never;
             cookie?: never;
         };

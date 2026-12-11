@@ -25,24 +25,28 @@ export class NominatimGeocoder implements ReverseGeocoder {
       zoom: '18',
     }).toString();
 
-    let response: Response;
+    let body: { address?: NominatimAddress; error?: string };
     try {
-      response = await fetch(url, {
+      const response = await fetch(url, {
         headers: { 'User-Agent': this.options.userAgent || 'spot-explorer' },
         signal: AbortSignal.timeout(this.options.timeoutMs),
       });
+      if (!response.ok) {
+        throw new UpstreamUnavailableError(`Nominatim がエラーを返しました: ${response.status}`);
+      }
+      // 本文の読み込み中の時間切れ・接続のリセット・JSON でない本文も、取得元の問題として扱う
+      body = (await response.json()) as { address?: NominatimAddress; error?: string };
     } catch (error) {
+      if (error instanceof UpstreamUnavailableError) throw error;
       if (error instanceof DOMException && error.name === 'TimeoutError') {
         throw new UpstreamTimeoutError('Nominatim が時間内に応答しませんでした');
       }
-      throw new UpstreamUnavailableError(`Nominatim に接続できません: ${String(error)}`);
-    }
-    if (!response.ok) {
-      throw new UpstreamUnavailableError(`Nominatim がエラーを返しました: ${response.status}`);
+      throw new UpstreamUnavailableError(`Nominatim から応答を得られません: ${String(error)}`);
     }
 
-    const body = (await response.json()) as { address?: NominatimAddress; error?: string };
-    // 沖合などは { "error": "Unable to geocode" } が返る。住所なしとして扱う
-    return body.address ? formatJapaneseAddress(body.address) : null;
+    if (body.address) return formatJapaneseAddress(body.address);
+    // 沖合などは { "error": "Unable to geocode" } が返る。これだけを住所なしとして扱う（30 日キャッシュされるため）
+    if (body.error === 'Unable to geocode') return null;
+    throw new UpstreamUnavailableError(`Nominatim の応答が想定と異なります: ${JSON.stringify(body).slice(0, 200)}`);
   }
 }
