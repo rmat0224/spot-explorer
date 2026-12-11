@@ -150,6 +150,7 @@ describe('取り込み処理', () => {
 
       const run = await service.run(join(dir, 'missing.csv'));
 
+      expect(spy).toHaveBeenCalled();
       expect(run).toMatchObject({ status: 'failed', errorCode: 'IMPORT_FILE_UNREADABLE' });
     });
   });
