@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { FixedGeocoder } from './fixed-geocoder.ts';
+import { GeocodeCacheEntry } from './geocode-cache-entry.entity.ts';
 import { GeocodeController } from './geocode.controller.ts';
 import { GEOCODE_CACHE, PostgresGeocodeCache } from './geocode-cache.ts';
 import { GeocodeService } from './geocode.service.ts';
@@ -18,6 +20,7 @@ const createGeocoder = (): ReverseGeocoder =>
       });
 
 @Module({
+  imports: [TypeOrmModule.forFeature([GeocodeCacheEntry])],
   providers: [
     { provide: REVERSE_GEOCODER, useFactory: createGeocoder },
     { provide: GEOCODE_CACHE, useClass: PostgresGeocodeCache },
