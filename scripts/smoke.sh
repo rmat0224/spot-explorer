@@ -6,11 +6,19 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# docker compose と同じ値で確認するため、.env があれば読み込む
+if [[ -f .env ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+fi
+
 API_PORT="${API_PORT:-3001}"
 WEB_PORT="${WEB_PORT:-3000}"
 
-# 外部サービス（Nominatim）に依存しないよう、逆ジオコーディングはテスト用の取得元にする
-export GEOCODER="${GEOCODER:-fixed}"
+# 外部サービス（Nominatim）に依存しないよう、逆ジオコーディングはテスト用の取得元にする（.env の値より優先する）
+export GEOCODER="${SMOKE_GEOCODER:-fixed}"
 
 if [[ "${SMOKE_DOWN:-0}" == "1" ]]; then
   trap 'docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
@@ -49,7 +57,9 @@ echo "    13 件"
 
 echo "==> Web: GET /（地図のスタイル URL は実行時の環境変数から読む）"
 page="$(curl -fsS "http://localhost:${WEB_PORT}/")"
-[[ "${page}" == *"${MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}"* ]] || { echo "地図のスタイル URL が画面に渡っていません"; exit 1; }
+style_url="${MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}"
+# HTML の中では & が &amp; になるため、どちらの表記でも確認する
+[[ "${page}" == *"${style_url}"* || "${page}" == *"${style_url//&/&amp;}"* ]] || { echo "地図のスタイル URL が画面に渡っていません"; exit 1; }
 echo "    200 OK"
 
 echo "==> スモークテスト成功"

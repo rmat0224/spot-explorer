@@ -144,6 +144,15 @@
               "example": 139.767125,
               "type": "number"
             }
+          },
+          {
+            "name": "x-client-id",
+            "required": false,
+            "in": "header",
+            "description": "利用者（ブラウザのタブ）ごとの ID。待機中のリクエストを置き換える単位。省略時はすべて同じ利用者として扱う",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -233,8 +242,15 @@
           },
           "errorCode": {
             "type": "string",
+            "enum": [
+              "IMPORT_FILE_UNREADABLE",
+              "IMPORT_HEADER_INVALID",
+              "IMPORT_CSV_MALFORMED",
+              "IMPORT_NO_VALID_ROWS",
+              "IMPORT_UNEXPECTED"
+            ],
             "nullable": true,
-            "description": "致命的エラーのコード（IMPORT_*）。成功時は null"
+            "description": "致命的エラーのコード（IMPORT_*）。成功・一部スキップのときは null"
           },
           "totalRows": {
             "type": "number"
