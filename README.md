@@ -15,8 +15,11 @@
 | 必要なもの | バージョン | 用途 |
 |---|---|---|
 | Docker（Docker Compose v2 を含む） | 最新版 | アプリ一式の起動 |
-| Node.js | 24 系（`.node-version`） | 開発・テストを手元で行う場合のみ |
+| Node.js | 24.24.0（`.node-version`） | 開発・テストを手元で行う場合のみ |
 | pnpm | 10 系（`package.json` の `packageManager`。`corepack enable` で有効化） | 同上 |
+
+Node.js のバージョンは `.node-version` で固定しています。Docker イメージ（`node:24.24.0-slim`）と CI も同じバージョンです。
+nodenv・fnm・mise などのバージョン管理ツールは `.node-version` を読めます（fnm は `--use-on-cd`、mise は `.node-version` を読む設定が必要です）。未インストールなら、たとえば nodenv では `nodenv install` で入ります。
 
 API キーなどの設定は不要です。`.env` がなくても既定値で起動します。
 値を変えたい場合のみ、`.env.example` を `.env` にコピーして編集してください。
