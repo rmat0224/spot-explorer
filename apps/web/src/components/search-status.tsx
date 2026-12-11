@@ -1,6 +1,7 @@
 "use client";
 
 import type { SearchStatus } from "@/hooks/use-spot-search";
+import { formatKilometers } from "@/lib/format";
 import { errorMessage, messages } from "@/lib/messages";
 import { RADIUS_PRESETS_KM } from "./radius-control";
 
@@ -40,7 +41,7 @@ export function SearchStatusMessage({ status, count, truncated, maxResults, radi
               onClick={() => onWiden(nextRadius)}
               className="mt-2 rounded-md bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
             >
-              {messages.ui.widenRadius(nextRadius)}
+              {messages.ui.widenRadius(formatKilometers(nextRadius))}
             </button>
           )}
         </div>
