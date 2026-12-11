@@ -29,7 +29,9 @@ export function SpotList({ spots, selectedId, onSelect }: Props) {
               }`}
             >
               <span className="min-w-0">
-                <span className="block truncate font-medium">{spot.name}</span>
+                <span className="block truncate font-medium" data-testid="spot-name">
+                  {spot.name}
+                </span>
                 <span className="block truncate text-xs text-gray-500">
                   {spot.category}
                   {spot.address ? `・${spot.address}` : ""}
