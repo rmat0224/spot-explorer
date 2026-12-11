@@ -32,4 +32,13 @@ describe("閉じた取り込み回の記録（localStorage）", () => {
 
     expect(loadDismissedImports()).toEqual([]);
   });
+
+  it("記録できない環境（ストレージ無効・容量超過）でも、例外を外に出さない", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError");
+    });
+
+    expect(() => rememberDismissedImport("ref-1")).not.toThrow();
+    vi.restoreAllMocks();
+  });
 });
