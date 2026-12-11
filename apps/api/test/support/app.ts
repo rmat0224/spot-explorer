@@ -18,8 +18,9 @@ type Options = {
 /** 実 PostGIS を起動し、本番と同じ設定（configureApp）のアプリを返す */
 export const startTestApp = async ({ controllers = [], env = {}, overrides = [] }: Options = {}): Promise<TestApp> => {
   const container = await startPostgis();
-  process.env.DATABASE_URL = container.getConnectionUri();
-  Object.assign(process.env, env);
+  // 環境変数は close() で元に戻す（後から実行されるテストに残さない）
+  vi.stubEnv('DATABASE_URL', container.getConnectionUri());
+  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 
   let builder = Test.createTestingModule({ imports: [AppModule], controllers });
   for (const { token, useValue } of overrides) {
@@ -35,6 +36,7 @@ export const startTestApp = async ({ controllers = [], env = {}, overrides = [] 
     close: async () => {
       await app.close();
       await container.stop();
+      vi.unstubAllEnvs();
     },
   };
 };

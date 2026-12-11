@@ -1,3 +1,4 @@
+import { DECIMAL } from '../common/decimal.ts';
 import { ErrorCode, type RowErrorCode } from '../errors/error-codes.ts';
 import { SPOT_COLUMNS, type CsvRow } from './spot-csv.ts';
 
@@ -17,8 +18,6 @@ export type RowError = {
   message: string;
 };
 
-// 10 進数の表記のみを許可する（指数表記・16 進数・Infinity などは不可）
-const DECIMAL = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
 
 type Check = { ok: true; spot: Omit<ValidSpot, 'lineNumber'> } | { ok: false; code: RowErrorCode; message: string };
 
