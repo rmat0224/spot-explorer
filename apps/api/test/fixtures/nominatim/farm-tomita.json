@@ -1,0 +1,33 @@
+{
+  "place_id": 271707949,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 367195042,
+  "lat": "43.4179616",
+  "lon": "142.4282350",
+  "category": "highway",
+  "type": "unclassified",
+  "place_rank": 26,
+  "importance": 0.053384224460212064,
+  "addresstype": "unclassified",
+  "name": "",
+  "display_name": "中富良野西一線北, 中富良野町, 空知郡, 上川総合振興局, 北海道, 北海道地方, 071-0795, 日本",
+  "address": {
+    "quarter": "中富良野西一線北",
+    "town": "中富良野町",
+    "county": "空知郡",
+    "subprovince": "上川総合振興局",
+    "province": "北海道",
+    "ISO3166-2-lvl4": "JP-01",
+    "region": "北海道地方",
+    "postcode": "071-0795",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "43.4176028",
+    "43.4191127",
+    "142.4278556",
+    "142.4293644"
+  ]
+}
