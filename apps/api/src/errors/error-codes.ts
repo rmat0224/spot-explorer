@@ -12,6 +12,10 @@ export const ErrorCode = {
   ROW_LAT_OUT_OF_RANGE: 'ROW_LAT_OUT_OF_RANGE',
   ROW_LNG_OUT_OF_RANGE: 'ROW_LNG_OUT_OF_RANGE',
   ROW_DUPLICATE_IN_FILE: 'ROW_DUPLICATE_IN_FILE',
+  // API
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  NOT_FOUND: 'NOT_FOUND',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
