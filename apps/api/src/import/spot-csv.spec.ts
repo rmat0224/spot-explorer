@@ -22,7 +22,7 @@ describe('parseSpotCsv', () => {
   });
 
   it('先頭の BOM を無視する', () => {
-    const result = parseSpotCsv(encode(`﻿${HEADER}\nA,B,1,2,C\n`));
+    const result = parseSpotCsv(encode(`\uFEFF${HEADER}\nA,B,1,2,C\n`));
 
     expect(result.ok).toBe(true);
   });
