@@ -1,0 +1,32 @@
+{
+  "place_id": 423066703,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 14007973254,
+  "lat": "35.7219235",
+  "lon": "139.9309381",
+  "category": "amenity",
+  "type": "townhall",
+  "place_rank": 30,
+  "importance": 6.020065613789605e-05,
+  "addresstype": "amenity",
+  "name": "市川市役所 第一庁舎",
+  "display_name": "市川市役所 第一庁舎, 1, 八幡一丁目, 市川市, 千葉県, 272-8501, 日本",
+  "address": {
+    "amenity": "市川市役所 第一庁舎",
+    "house_number": "1",
+    "neighbourhood": "八幡一丁目",
+    "city": "市川市",
+    "province": "千葉県",
+    "ISO3166-2-lvl4": "JP-12",
+    "postcode": "272-8501",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "35.7218735",
+    "35.7219735",
+    "139.9308881",
+    "139.9309881"
+  ]
+}

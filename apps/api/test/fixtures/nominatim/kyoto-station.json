@@ -1,0 +1,33 @@
+{
+  "place_id": 268296053,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 3340028672,
+  "lat": "34.9856140",
+  "lon": "135.7587613",
+  "category": "railway",
+  "type": "stop",
+  "place_rank": 30,
+  "importance": 7.531471732657385e-05,
+  "addresstype": "railway",
+  "name": "京都",
+  "display_name": "京都, 901, 東塩小路町, 下京区, 京都市, 京都府, 600-8216, 日本",
+  "address": {
+    "railway": "京都",
+    "house_number": "901",
+    "neighbourhood": "東塩小路町",
+    "suburb": "下京区",
+    "city": "京都市",
+    "province": "京都府",
+    "ISO3166-2-lvl4": "JP-26",
+    "postcode": "600-8216",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "34.9855640",
+    "34.9856640",
+    "135.7587113",
+    "135.7588113"
+  ]
+}
