@@ -57,6 +57,18 @@ describe("createThrottle（先頭 + 末尾。間隔内の呼び出しは最新�
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
+  it("前回の実行からちょうど間隔が経っていれば、待たずに実行する（境界）", () => {
+    const fn = vi.fn();
+    const throttled = createThrottle(fn, 1_000);
+    throttled.call("a");
+    vi.advanceTimersByTime(1_000);
+
+    throttled.call("b");
+
+    expect(fn).toHaveBeenLastCalledWith("b");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("cancel で、待機中の実行を取り消す", () => {
     const fn = vi.fn();
     const throttled = createThrottle(fn, 1_000);
