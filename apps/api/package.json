@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "dev": "node scripts/dev.mjs",
     "start": "node --enable-source-maps dist/main.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
