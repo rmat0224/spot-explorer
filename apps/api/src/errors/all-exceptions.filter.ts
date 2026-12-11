@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AppException } from './app-exception.ts';
-import { ErrorCode } from './error-codes.ts';
+import { CLIENT_CLOSED_REQUEST } from './client-closed.ts';
+import { ErrorCode, REQUEST_FAILED_MESSAGE } from './error-codes.ts';
 import type { ErrorResponse } from './error-response.dto.ts';
 
 /**
@@ -21,15 +22,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body = this.toBody(exception, referenceId);
     const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
 
+    // 利用者の中断は障害ではないため記録しない（Web の中継と同じ扱い）
+    if (status !== CLIENT_CLOSED_REQUEST) this.log(request, status, body, exception);
+
+    response.status(status).json(body);
+  }
+
+  private log(request: Request, status: number, body: ErrorResponse, exception: unknown): void {
     // クエリ（利用者の座標など）はログに出さない
-    const summary = `${request.method} ${request.path} → ${status} ${body.code} 参照ID=${referenceId}`;
+    const summary = `${request.method} ${request.path} → ${status} ${body.code} 参照ID=${body.referenceId}`;
     if (status >= 500) {
       this.logger.error(summary, exception instanceof Error ? exception.stack : String(exception));
     } else {
       this.logger.warn(`${summary} ${body.message}`);
     }
-
-    response.status(status).json(body);
   }
 
   private toBody(exception: unknown, referenceId: string): ErrorResponse {
@@ -45,7 +51,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     if (exception instanceof HttpException && exception.getStatus() < 500) {
       // 400・404 以外の 4xx。公開したコードは変えないため、検証エラーとは区別する
-      return { code: ErrorCode.REQUEST_FAILED, message: 'リクエストを処理できませんでした', referenceId };
+      return { code: ErrorCode.REQUEST_FAILED, message: REQUEST_FAILED_MESSAGE, referenceId };
     }
     return {
       code: ErrorCode.INTERNAL_ERROR,
