@@ -1,10 +1,10 @@
 import { HttpStatus, type INestApplication, ValidationPipe } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import type { ValidationError } from 'class-validator';
 import { AllExceptionsFilter } from './errors/all-exceptions.filter.ts';
 import { AppException } from './errors/app-exception.ts';
 import { ErrorCode } from './errors/error-codes.ts';
-import { ErrorResponse } from './errors/error-response.dto.ts';
+import { buildOpenApiDocument } from './openapi/document.ts';
 
 const describe = (errors: ValidationError[]): string =>
   errors.flatMap((error) => Object.values(error.constraints ?? {})).join(' / ');
@@ -23,11 +23,7 @@ export const configureApp = (app: INestApplication): void => {
 
   // Swagger UI は開発環境でのみ公開する（ADR-0006）
   if (process.env.SWAGGER_ENABLED === 'true') {
-    const config = new DocumentBuilder()
-      .setTitle('Spot Explorer API')
-      .setDescription('スポットの半径検索と、地図中心の住所表示のための API')
-      .build();
-    const document = SwaggerModule.createDocument(app, config, { extraModels: [ErrorResponse] });
+    const document = buildOpenApiDocument(app);
     SwaggerModule.setup('api/docs', app, document);
   }
 };

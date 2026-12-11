@@ -6,11 +6,19 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# docker compose と同じ値で確認するため、.env があれば読み込む
+if [[ -f .env ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+fi
+
 API_PORT="${API_PORT:-3001}"
 WEB_PORT="${WEB_PORT:-3000}"
 
-# 外部サービス（Nominatim）に依存しないよう、逆ジオコーディングはテスト用の取得元にする
-export GEOCODER="${GEOCODER:-fixed}"
+# 外部サービス（Nominatim）に依存しないよう、逆ジオコーディングはテスト用の取得元にする（.env の値より優先する）
+export GEOCODER="${SMOKE_GEOCODER:-fixed}"
 
 if [[ "${SMOKE_DOWN:-0}" == "1" ]]; then
   trap 'docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
@@ -42,8 +50,16 @@ for _ in 1 2; do
   [[ "${geo}" == *'"address":"'* ]] || { echo "住所の応答が想定と異なります"; exit 1; }
 done
 
-echo "==> Web: GET /"
-curl -fsS -o /dev/null "http://localhost:${WEB_PORT}/"
+echo "==> Web: GET /api/spots（Web が API へ中継する）"
+proxied="$(curl -fsS "http://localhost:${WEB_PORT}/api/spots?lat=35.681236&lng=139.767125&radiusKm=10")"
+[[ "$(grep -o '"distanceMeters"' <<<"${proxied}" | wc -l | tr -d ' ')" == "13" ]] || { echo "中継した検索結果が想定と異なります"; exit 1; }
+echo "    13 件"
+
+echo "==> Web: GET /（地図のスタイル URL は実行時の環境変数から読む）"
+page="$(curl -fsS "http://localhost:${WEB_PORT}/")"
+style_url="${MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}"
+# HTML の中では & が &amp; になるため、どちらの表記でも確認する
+[[ "${page}" == *"${style_url}"* || "${page}" == *"${style_url//&/&amp;}"* ]] || { echo "地図のスタイル URL が画面に渡っていません"; exit 1; }
 echo "    200 OK"
 
 echo "==> スモークテスト成功"
