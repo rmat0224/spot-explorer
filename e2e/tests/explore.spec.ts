@@ -34,10 +34,15 @@ test("地図の中心から半径検索し、リスト・検索円・住所が�
   await expect(resultCount(page)).toHaveText("7 件");
   expect(searchRequests).toBe(0);
 
-  // リストで選ぶと、その行が選択状態になる
-  const second = listItems(page).nth(1);
-  await second.click();
-  await expect(second).toHaveAttribute("aria-current", "true");
+  // リストで選ぶと、地図がそのスポットへ移動して再検索される。並び順が変わるため、行は名前で特定する
+  const name = (await listItems(page).nth(1).getByTestId("spot-name").textContent()) ?? "";
+  await listItems(page).nth(1).click();
+  const selected = page.getByTestId("spot-list").locator('button[aria-current="true"]');
+  await expect(selected).toContainText(name);
+  // 再検索の後は、選んだスポットが中心（0 m）として先頭に来て、選択状態が保たれる
+  await expect(listItems(page).first()).toContainText(name);
+  await expect(listItems(page).first()).toContainText("0 m");
+  await expect(selected).toContainText(name);
 });
 
 test("範囲内にスポットがなければ、半径を広げる操作を促す", async ({ page }) => {
