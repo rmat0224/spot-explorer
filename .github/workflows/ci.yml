@@ -47,7 +47,7 @@ jobs:
       - run: bash scripts/smoke.sh
       - run: pnpm install --frozen-lockfile --filter e2e
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
-      - run: pnpm --filter e2e test
+      - run: pnpm --filter e2e test:e2e
       - name: 片付け
         if: always()
         run: docker compose down -v --remove-orphans
