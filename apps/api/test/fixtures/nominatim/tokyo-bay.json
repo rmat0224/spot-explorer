@@ -1,0 +1,28 @@
+{
+  "place_id": 266091076,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 2679929,
+  "lat": "35.6539105",
+  "lon": "139.9025630",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 16,
+  "importance": 0.531665715965706,
+  "addresstype": "city",
+  "name": "浦安市",
+  "display_name": "浦安市, 千葉県, 日本",
+  "address": {
+    "city": "浦安市",
+    "province": "千葉県",
+    "ISO3166-2-lvl4": "JP-12",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "35.5212514",
+    "35.6727792",
+    "139.8575735",
+    "139.9858814"
+  ]
+}

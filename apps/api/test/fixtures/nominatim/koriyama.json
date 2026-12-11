@@ -1,0 +1,33 @@
+{
+  "place_id": 263614765,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 11739988069,
+  "lat": "37.3983355",
+  "lon": "140.3882639",
+  "category": "amenity",
+  "type": "cafe",
+  "place_rank": 30,
+  "importance": 6.135118638890696e-05,
+  "addresstype": "amenity",
+  "name": "ドトールコーヒーショップ",
+  "display_name": "ドトールコーヒーショップ, Street 195, 駅前二丁目, 字燧田, 郡山市, 福島県, 963-8002, 日本",
+  "address": {
+    "amenity": "ドトールコーヒーショップ",
+    "road": "Street 195",
+    "neighbourhood": "駅前二丁目",
+    "quarter": "字燧田",
+    "city": "郡山市",
+    "province": "福島県",
+    "ISO3166-2-lvl4": "JP-07",
+    "postcode": "963-8002",
+    "country": "日本",
+    "country_code": "jp"
+  },
+  "boundingbox": [
+    "37.3982855",
+    "37.3983855",
+    "140.3882139",
+    "140.3883139"
+  ]
+}
