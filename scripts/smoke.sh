@@ -26,6 +26,12 @@ latest="$(curl -fsS "http://localhost:${API_PORT}/imports/latest")"
 echo "    ${latest}"
 [[ "${latest}" == *'"status":"succeeded"'* && "${latest}" == *'"importedRows":200'* ]] || { echo "シードデータの取り込み結果が想定と異なります"; exit 1; }
 
+echo "==> API: GET /spots（東京駅から半径 10 km）"
+spots="$(curl -fsS "http://localhost:${API_PORT}/spots?lat=35.681236&lng=139.767125&radiusKm=10")"
+count="$(grep -o '"distanceMeters"' <<<"${spots}" | wc -l | tr -d ' ')"
+echo "    ${count} 件"
+[[ "${count}" == "13" ]] || { echo "検索結果の件数が想定（13 件）と異なります"; exit 1; }
+
 echo "==> Web: GET /"
 curl -fsS -o /dev/null "http://localhost:${WEB_PORT}/"
 echo "    200 OK"

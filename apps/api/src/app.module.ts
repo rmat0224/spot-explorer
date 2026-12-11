@@ -4,6 +4,7 @@ import { InitialSchema1765400000000 } from './database/migrations/1765400000000-
 import { HealthController } from './health/health.controller.ts';
 import { ImportRun } from './import/import-run.entity.ts';
 import { ImportModule } from './import/import.module.ts';
+import { SpotsModule } from './spots/spots.module.ts';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ImportModule } from './import/import.module.ts';
       }),
     }),
     ImportModule,
+    SpotsModule,
   ],
   controllers: [HealthController],
 })

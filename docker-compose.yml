@@ -22,6 +22,8 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-spot}:${POSTGRES_PASSWORD:-spot}@db:5432/${POSTGRES_DB:-spot}
+      # Swagger UI（/api/docs）。ローカルの開発・評価用に既定で有効。本番では false にする
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
     depends_on:
       db:
         condition: service_healthy
