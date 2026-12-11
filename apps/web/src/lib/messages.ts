@@ -26,6 +26,7 @@ export const messages = {
     GEOCODE_UPSTREAM_UNAVAILABLE: "住所を取得できませんでした",
     GEOCODE_UPSTREAM_TIMEOUT: "住所の取得が時間切れになりました",
     API_UNAVAILABLE: "サーバーに接続できませんでした",
+    API_TIMEOUT: "サーバーの応答が時間切れになりました",
     fallback: "エラーが発生しました",
   } satisfies Record<ErrorCode, string> & { fallback: string },
 } as const;
