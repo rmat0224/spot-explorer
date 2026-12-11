@@ -24,7 +24,8 @@ describe('formatJapaneseAddress（Nominatim の実際の応答から組み立て
     expect(formatJapaneseAddress(fixture(name)!)).toBe(expected);
   });
 
-  it('沖合（住所なし）の応答には address がない', () => {
+  // 実装は呼ばない。沖合を住所なし（null）にする処理は NominatimGeocoder のテストで確かめる
+  it('（フィクスチャの前提）沖合の実際の応答には address がない', () => {
     expect(fixture('offshore')).toBeUndefined();
   });
 

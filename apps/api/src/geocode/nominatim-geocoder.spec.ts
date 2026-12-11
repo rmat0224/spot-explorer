@@ -101,6 +101,14 @@ describe('NominatimGeocoder', () => {
     );
   });
 
+  it('取得元がエラーのステータスを返したら、本文が住所として読める JSON でも UpstreamUnavailableError', async () => {
+    fetchMock.mockResolvedValue(new Response(body('kyoto-station'), { status: 503 }));
+
+    await expect(geocoder().reverse({ lat: 35, lng: 139, language: 'ja' })).rejects.toBeInstanceOf(
+      UpstreamUnavailableError,
+    );
+  });
+
   it('取得元がエラーを返したら UpstreamUnavailableError', async () => {
     fetchMock.mockResolvedValue(new Response('error', { status: 503 }));
 
