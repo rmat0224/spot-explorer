@@ -10,7 +10,7 @@ TDD で実装する振る舞いの一覧。上から順に、単純なものか�
 - [x] 結合: クリーンな状態から `docker compose up` で DB / API / Web が起動し、`GET /health` が 200 を返す（`scripts/smoke.sh`）
 - [x] 結合: DB が準備完了になる前に API が起動処理を始めない（healthcheck + `depends_on`）
 - [x] 結合: `GET /health` は DB に接続できていれば 200 と状態を返す（`apps/api/test/health.int-spec.ts`）
-- [ ] CI: push のたびに型チェックとテストが GitHub Actions で実行される（ワークフローは作成済み。初回の実行で確認する）
+- [x] CI: push のたびに Lint・型チェック・テストとスモークテストが GitHub Actions で実行される
 
 ## U1 取り込み
 
