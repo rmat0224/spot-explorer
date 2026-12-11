@@ -67,7 +67,8 @@
   - ESLint（`@typescript-eslint/consistent-type-definitions: ["error", "type"]`）で強制し、人の注意に頼らない
 - ADR で「interface」と書いているのは設計上の抽象（差し替え可能な境界）を指し、TypeScript のキーワードを指さない。
 - API の入出力（DTO）は、OpenAPI の生成と入力検証のためにクラスで定義する。
-- NestJS で差し替え可能な部品を注入する際は、型が実行時に消えるため、型とは別に注入用の識別子を用意する（方式は U3 で決める）。
+- NestJS で差し替え可能な部品を注入する際は、型が実行時に消えるため、型とは別に注入用の識別子を用意する。
+  識別子は `Symbol` とし、型と同じファイルに置く（例: `REVERSE_GEOCODER`・`GEOCODE_CACHE`。U3 で決定）。
 
 ## スマートフォン対応
 
