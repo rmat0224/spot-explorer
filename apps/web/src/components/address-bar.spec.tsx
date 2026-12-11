@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { copyReferenceId } from "@/lib/copy-reference-id";
 import { useCenterAddress } from "@/hooks/use-center-address";
 import { messages } from "@/lib/messages";
@@ -52,5 +52,14 @@ describe("AddressBar（地図の中心の住所の表示）", () => {
   it("読み上げは、取得できた住所だけにする（ドラッグ中の途中の住所や取得中の文言は読み上げない）", () => {
     showWith({ status: "loading", address: "東京都千代田区丸の内一丁目" });
     expect(screen.getByTestId("address-announcement").textContent).toBe("");
+  });
+
+  it("取得できた住所は読み上げる。住所がない地点は、住所なしの文言を読み上げる", () => {
+    showWith({ status: "success", address: "東京都千代田区丸の内一丁目" });
+    expect(screen.getByTestId("address-announcement").textContent).toBe("東京都千代田区丸の内一丁目");
+
+    cleanup();
+    showWith({ status: "success", address: null });
+    expect(screen.getByTestId("address-announcement").textContent).toBe(messages.ui.noAddress);
   });
 });
