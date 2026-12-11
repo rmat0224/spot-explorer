@@ -87,6 +87,7 @@ pnpm --filter web dev            # 画面: http://localhost:3000（別のター�
 ```
 
 - API は起動のたびにシードデータを取り込み直します（スナップショットの全件入れ替え。[ADR-0002](docs/decisions/0002-seed-import.md)）
+- `DB_PORT` を変えた場合は、`DB_PORT=<番号> pnpm --filter api dev` で起動してください（`pnpm --filter api dev` は `.env` を読みません）
 - `.env` で DB の接続情報を変えた場合は、`DATABASE_URL` も指定してください（既定は `postgres://spot:spot@localhost:5433/spot`）
 - 住所を外部に問い合わせずに試すときは、`GEOCODER=fixed pnpm --filter api dev` で起動します
 
