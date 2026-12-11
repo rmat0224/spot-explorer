@@ -37,6 +37,11 @@ const check = (row: CsvRow, columnCount: number): Check => {
   const lat = value('lat');
   const lng = value('long');
 
+  // PostgreSQL の text 型は NUL（U+0000）を保存できない
+  if (SPOT_COLUMNS.some((column) => (row.fields[column] ?? '').includes('\u0000'))) {
+    return { ok: false, code: ErrorCode.ROW_INVALID_CHARACTER, message: 'NUL 文字を含む値は取り込めません' };
+  }
+
   const empty = (['name', 'category', 'lat', 'long'] as const).filter((column) => value(column) === '');
   if (empty.length > 0) {
     return { ok: false, code: ErrorCode.ROW_REQUIRED_MISSING, message: `必須項目が空です: ${empty.join(', ')}` };
