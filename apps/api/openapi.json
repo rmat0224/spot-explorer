@@ -186,6 +186,16 @@
               }
             }
           },
+          "499": {
+            "description": "REQUEST_FAILED（待機中に利用者が接続を切った。利用者には届かない）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "502": {
             "description": "GEOCODE_UPSTREAM_UNAVAILABLE",
             "content": {
