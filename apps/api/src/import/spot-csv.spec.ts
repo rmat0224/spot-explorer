@@ -70,6 +70,24 @@ describe('parseSpotCsv', () => {
     expect(result.ok && result.rows.map((row) => row.lineNumber)).toEqual([2, 3]);
   });
 
+  it('値の途中にダブルクォートがある行も、値として解析する', () => {
+    const result = parseSpotCsv(encode(`${HEADER}\nカフェ "ABC" 店,B,1,2,C\n`));
+
+    expect(result.ok && result.rows[0]?.fields.name).toBe('カフェ "ABC" 店');
+  });
+
+  it('クォートが閉じていない場合は、以降の行を区切れないため IMPORT_CSV_MALFORMED', () => {
+    const result = parseSpotCsv(encode(`${HEADER}\n"A,B,1,2,C\nD,E,3,4,F\n`));
+
+    expect(result).toMatchObject({ ok: false, code: 'IMPORT_CSV_MALFORMED' });
+  });
+
+  it('改行を含む値があっても、行番号はレコードの開始行', () => {
+    const result = parseSpotCsv(encode(`${HEADER}\nA,B,1,2,"東京\n港区"\nD,E,3,4,F\n`));
+
+    expect(result.ok && result.rows.map((row) => row.lineNumber)).toEqual([2, 4]);
+  });
+
   it('列数の異なる行も、列数を付けて返す（判定は検証で行う）', () => {
     const result = parseSpotCsv(encode(`${HEADER}\nA,B,1\n`));
 
