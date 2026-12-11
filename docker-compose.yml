@@ -44,6 +44,11 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+    environment:
+      # ブラウザからの /api/* は Web が API へ中継する（同一オリジン。CORS の設定が不要）
+      API_URL: http://api:3000
+      # 地図のスタイル。実行時に読むため、イメージを作り直さずに切り替えられる（ADR-0006）
+      MAP_STYLE_URL: ${MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}
     depends_on:
       api:
         condition: service_healthy
