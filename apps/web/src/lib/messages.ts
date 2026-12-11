@@ -35,8 +35,9 @@ export const messages = {
       `最新データの取り込みに失敗しました（${reason}）。前回取り込んだデータがあれば、そのデータを表示しています`,
     errorCode: "エラーコード",
     referenceId: "参照 ID",
-    importDetail: (code: string | undefined, referenceId: string) =>
-      [code && `エラーコード: ${code}`, `参照 ID: ${referenceId}`].filter(Boolean).join(" ／ "),
+    /** エラーの詳細（エラーコードと参照 ID）。参照 ID がない（通信自体の失敗）ときはエラーコードだけ */
+    errorDetail: (code: string | undefined, referenceId: string | undefined) =>
+      [code && `エラーコード: ${code}`, referenceId && `参照 ID: ${referenceId}`].filter(Boolean).join(" ／ "),
     copyFailed: "コピーできませんでした。参照 ID を手で控えてください",
     copy: "コピー",
     copied: "コピーしました",
