@@ -3,7 +3,7 @@ import { AppException } from '../errors/app-exception.ts';
 import { ErrorCode } from '../errors/error-codes.ts';
 import { cacheKey, roundCoordinate } from './coordinate-key.ts';
 import { GEOCODE_CACHE, type GeocodeCache } from './geocode-cache.ts';
-import { LatestOnlyGate, SupersededError } from './latest-only-gate.ts';
+import { LatestOnlyGate, RequestAbortedError, SupersededError } from './latest-only-gate.ts';
 import type { ReverseGeocodeResponse } from './reverse-geocode.dto.ts';
 import {
   REVERSE_GEOCODER,
@@ -33,9 +33,14 @@ export class GeocodeService implements OnModuleDestroy {
 
   /**
    * キャッシュを先に確認し、当たらなければ呼び出し間隔を守って取得元に問い合わせる。
-   * clientId は、待機中のリクエストを置き換える単位（利用者ごと）
+   * clientId は、待機中のリクエストを置き換える単位（利用者ごと）。
+   * signal は、利用者がリクエストを中断したこと（接続が切れた等）を知らせる。待機中なら取得元に送らずに終える
    */
-  async reverse(input: { lat: number; lng: number }, clientId: string): Promise<ReverseGeocodeResponse> {
+  async reverse(
+    input: { lat: number; lng: number },
+    clientId: string,
+    signal?: AbortSignal,
+  ): Promise<ReverseGeocodeResponse> {
     const lat = roundCoordinate(input.lat);
     const lng = roundCoordinate(input.lng);
     const key = cacheKey({ provider: this.geocoder.id, lat, lng, language: LANGUAGE });
@@ -44,7 +49,7 @@ export class GeocodeService implements OnModuleDestroy {
     if (cached) return { address: cached.address, lat, lng };
 
     const address = await this.gate
-      .run(clientId, () => this.geocoder.reverse({ lat, lng, language: LANGUAGE }))
+      .run(clientId, () => this.geocoder.reverse({ lat, lng, language: LANGUAGE }), signal)
       .catch((error: unknown) => {
         throw toAppException(error);
       });
@@ -57,7 +62,13 @@ export class GeocodeService implements OnModuleDestroy {
   }
 }
 
+// 利用者が中断したリクエストの応答（利用者には届かない。nginx の慣習に合わせる。Web の中継と同じ）
+const CLIENT_CLOSED_REQUEST = 499 as HttpStatus;
+
 const toAppException = (error: unknown): unknown => {
+  if (error instanceof RequestAbortedError) {
+    return new AppException(CLIENT_CLOSED_REQUEST, ErrorCode.REQUEST_FAILED, error.message);
+  }
   if (error instanceof SupersededError) {
     return new AppException(HttpStatus.CONFLICT, ErrorCode.GEOCODE_SUPERSEDED, error.message);
   }
