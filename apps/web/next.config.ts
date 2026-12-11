@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // pnpm のモノレポでは依存がリポジトリ直下にあるため、トレースの起点を直下にする
   outputFileTracingRoot: path.join(import.meta.dirname, "../../"),
+  // 開発サーバー（next dev）を、同じネットワークのスマートフォンから開けるようにする（README の「スマートフォンで確認する」）。
+  // Next.js は localhost 以外からの開発用のリソース（ホットリロードなど）を既定で拒否するため、
+  // 家庭・社内のネットワークのアドレスと、Mac のホスト名（*.local）を許可する。本番のビルドには影響しない
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

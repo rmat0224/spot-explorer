@@ -91,6 +91,17 @@ pnpm --filter web dev            # 画面: http://localhost:3000（別のター�
 - `.env` で DB の接続情報を変えた場合は、`DATABASE_URL` も指定してください（既定は `postgres://spot:spot@localhost:5433/spot`）
 - 住所を外部に問い合わせずに試すときは、`GEOCODER=fixed pnpm --filter api dev` で起動します
 
+### スマートフォンで確認する（同じ Wi-Fi から）
+
+PC とスマートフォンを同じネットワークにつなぎ、スマートフォンのブラウザで `http://<PC の IP アドレス>:3000` を開きます。
+PC の IP アドレスは、Mac なら `ipconfig getifaddr en0`、Windows なら `ipconfig`（IPv4 アドレス）で確認できます。
+
+- `docker compose up` で起動している場合も、`pnpm --filter web dev` で起動している場合も、同じ URL で開けます（`next dev` は起動時に `Network:` として表示します）
+- `pnpm --filter web dev` のホットリロードも効きます。Next.js は localhost 以外からの開発用のリソースを既定で拒否するため、`next.config.ts` の `allowedDevOrigins` で、`192.168.*.*`・`10.*.*.*`・`*.local` を許可しています
+- API は画面のサーバーが中継するため、スマートフォンから API に直接つなぐ必要はありません
+- 初回は、PC のファイアウォールが接続を許可するか確認してくることがあります
+- **「現在地」ボタンと参照 ID のコピーは、この方法では動きません**。ブラウザの位置情報とクリップボードは、HTTPS か localhost でしか使えないためです（「現在地」を押すと、許可されていない旨のトーストが出ます）
+
 ### 社内プロキシ等で追加の CA 証明書が必要な場合
 
 Docker のビルド中に依存パッケージを取得できない場合は、CA 証明書をビルドのシークレット `extra_ca` として渡せます
