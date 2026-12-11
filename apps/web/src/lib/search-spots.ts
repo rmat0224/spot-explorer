@@ -1,12 +1,27 @@
+import type { Client } from "openapi-fetch";
 import type { SearchSpots } from "@/hooks/use-spot-search";
 import { api } from "./api/client";
+import type { paths } from "./api/schema";
 
-/** 検索 API を呼ぶ。エラーは { code } を持つ例外にする */
-export const searchSpots: SearchSpots = async ({ center, radiusKm }, signal) => {
-  const { data, error } = await api.GET("/spots", {
-    params: { query: { lat: center.lat, lng: center.lng, radiusKm } },
-    signal,
-  });
-  if (!data) throw Object.assign(new Error("検索に失敗しました"), { code: error?.code ?? "API_UNAVAILABLE" });
-  return data;
-};
+/**
+ * 検索 API を呼ぶ関数を作る。エラーは { code } を持つ例外にする（ADR-0003）。
+ * - API がエラーを返したら、そのエラーコード
+ * - 通信自体が失敗したら（オフライン・サーバー停止など）、API_UNAVAILABLE
+ * - 中断は受け取った例外をそのまま投げる（検索の制御が無視する）
+ */
+export const createSearchSpots =
+  (client: Client<paths>): SearchSpots =>
+  async ({ center, radiusKm }, signal) => {
+    const result = await client
+      .GET("/spots", { params: { query: { lat: center.lat, lng: center.lng, radiusKm } }, signal })
+      .catch((error: unknown) => {
+        if (signal.aborted) throw error;
+        throw Object.assign(new Error("検索 API に接続できません"), { code: "API_UNAVAILABLE", cause: error });
+      });
+    if (!result.data) {
+      throw Object.assign(new Error("検索に失敗しました"), { code: result.error?.code ?? "API_UNAVAILABLE" });
+    }
+    return result.data;
+  };
+
+export const searchSpots = createSearchSpots(api);
