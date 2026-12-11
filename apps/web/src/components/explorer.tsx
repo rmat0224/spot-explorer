@@ -8,6 +8,8 @@ import { messages } from "@/lib/messages";
 import type { RuntimeConfig } from "@/lib/runtime-config";
 import { searchSpots } from "@/lib/search-spots";
 import { AddressBar } from "./address-bar";
+import { CurrentLocationButton } from "./current-location-button";
+import { ImportNotifier } from "./import-notifier";
 import { RadiusControl } from "./radius-control";
 import { SearchStatusMessage } from "./search-status";
 import { SpotList } from "./spot-list";
@@ -44,6 +46,7 @@ export function Explorer({ config }: Props) {
 
   return (
     <div className="flex h-dvh flex-col md:flex-row">
+      <ImportNotifier />
       <div className="relative min-h-0 flex-1">
         <SpotMap
           styleUrl={config.mapStyleUrl}
@@ -58,6 +61,9 @@ export function Explorer({ config }: Props) {
           flyTo={flyTo}
         />
         <AddressBar center={liveCenter} />
+        <div className="absolute bottom-10 left-3">
+          <CurrentLocationButton onLocated={(center) => setFlyTo({ center, key: Date.now() })} />
+        </div>
         {search.status === "loading" && (
           <p
             role="status"
