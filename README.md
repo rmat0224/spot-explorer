@@ -73,6 +73,24 @@ pnpm test        # 単体テスト + 結合テスト（Testcontainers で PostGI
 pnpm generate:api  # API の OpenAPI の定義と、フロントの型を生成する（API を変えたら実行してコミットする）
 ```
 
+### ホットリロードで開発する
+
+DB だけを Docker で動かし、API と画面は手元で起動すると、保存した変更がすぐに反映されます（イメージの作り直しが要りません）。
+
+```bash
+# DB をホストの 5433 番に公開して起動する（手元の PostgreSQL と衝突しないよう、既定は 5433。DB_PORT で変更可）
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+docker compose stop api web      # 3000・3001 番を空ける（コンテナで動かしている場合）
+
+pnpm --filter api dev            # API: http://localhost:3001（保存すると数秒で再起動する）
+pnpm --filter web dev            # 画面: http://localhost:3000（別のターミナルで。Next.js のホットリロード）
+```
+
+- API は起動のたびにシードデータを取り込み直します（スナップショットの全件入れ替え。[ADR-0002](docs/decisions/0002-seed-import.md)）
+- `DB_PORT` を変えた場合は、`DB_PORT=<番号> pnpm --filter api dev` で起動してください（`pnpm --filter api dev` は `.env` を読みません）
+- `.env` で DB の接続情報を変えた場合は、`DATABASE_URL` も指定してください（既定は `postgres://spot:spot@localhost:5433/spot`）
+- 住所を外部に問い合わせずに試すときは、`GEOCODER=fixed pnpm --filter api dev` で起動します
+
 ### 社内プロキシ等で追加の CA 証明書が必要な場合
 
 Docker のビルド中に依存パッケージを取得できない場合は、CA 証明書をビルドのシークレット `extra_ca` として渡せます
@@ -229,4 +247,5 @@ AI の提案をそのまま採用せず、次のような判断をしました�
 | 取り込みエラーの通知先 | 今は画面の利用者 = 運用者という前提でトーストに出している。一般公開するなら、管理画面や外部通知に分ける |
 | 記録の書き込みに失敗した回 | `import_runs` に残らないため、`/imports/latest` は 1 つ前の回を返す（ログには参照 ID が残る） |
 | 多言語化 | 文言は 1 か所に集め、エラーは文言とコードを分けてあるため、翻訳を差し込める（[ADR-0007](docs/decisions/0007-i18n.md)） |
+| コンポーネントのカタログ（Storybook） | 画面の部品を状態ごとに一覧で見られると便利だが、今回は部品が少なく（8 個）過剰なため入れていない。部品が増えたら、カタログとして導入する |
 | デプロイ | 今はローカルの Docker Compose で動かす前提。旅先のスマートフォンで使うには、サーバーへの配置か、オフラインで動く形（PWA）が必要 |
