@@ -5,6 +5,27 @@ import type { ErrorCode } from "./api/types";
  * エラーの文言はコードから引く。API にコードが増えると、ここに文言を足すまで型チェックが通らない。
  */
 export const messages = {
+  ui: {
+    title: "Spot Explorer",
+    radius: "検索半径",
+    searching: "検索中…",
+    resultCount: (count: number) => `${count} 件`,
+    noResults: "この範囲にスポットはありません",
+    widenRadius: (radius: string) => `半径を ${radius} に広げる`,
+    truncated: (max: number) => `近い順に ${max} 件を表示しています（範囲内にさらにスポットがあります）`,
+    searchFailed: "検索に失敗しました",
+    mapUnavailable: "地図を表示できません（ネットワークや広告ブロッカーの影響の可能性があります）。検索とリストは利用できます",
+    openList: (count: number) => `リストを開く（${count} 件）`,
+    closeList: "リストを閉じる",
+    errorCode: "エラーコード",
+    referenceId: "参照 ID",
+    /** エラーの詳細（エラーコードと参照 ID）。参照 ID がない（通信自体の失敗）ときはエラーコードだけ */
+    errorDetail: (code: string | undefined, referenceId: string | undefined) =>
+      [code && `エラーコード: ${code}`, referenceId && `参照 ID: ${referenceId}`].filter(Boolean).join(" ／ "),
+    copyFailed: "コピーできませんでした。参照 ID を手で控えてください",
+    copy: "コピー",
+    copied: "コピーしました",
+  },
   errors: {
     IMPORT_FILE_UNREADABLE: "データファイルを読み込めませんでした",
     IMPORT_HEADER_INVALID: "データファイルの列が想定と異なります",
