@@ -11,5 +11,5 @@ export type LatestImportResponse = Schemas["LatestImportResponse"];
 /** API が返すエラーコード */
 export type ApiErrorCode = ErrorResponse["code"];
 /** Web（API の中継）で発生するエラーコード */
-export type WebErrorCode = "API_UNAVAILABLE";
+export type WebErrorCode = "API_UNAVAILABLE" | "API_TIMEOUT";
 export type ErrorCode = ApiErrorCode | WebErrorCode;

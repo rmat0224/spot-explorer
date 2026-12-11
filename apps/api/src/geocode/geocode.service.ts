@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { AppException } from '../errors/app-exception.ts';
 import { ErrorCode } from '../errors/error-codes.ts';
 import { cacheKey, roundCoordinate } from './coordinate-key.ts';
@@ -16,7 +16,7 @@ import {
 const LANGUAGE = 'ja';
 
 @Injectable()
-export class GeocodeService {
+export class GeocodeService implements OnModuleDestroy {
   private readonly gate: LatestOnlyGate;
 
   constructor(
@@ -26,8 +26,15 @@ export class GeocodeService {
     this.gate = new LatestOnlyGate(geocoder.minIntervalMs);
   }
 
-  /** キャッシュを先に確認し、当たらなければ呼び出し間隔を守って取得元に問い合わせる */
-  async reverse(input: { lat: number; lng: number }): Promise<ReverseGeocodeResponse> {
+  onModuleDestroy(): void {
+    this.gate.dispose();
+  }
+
+  /**
+   * キャッシュを先に確認し、当たらなければ呼び出し間隔を守って取得元に問い合わせる。
+   * clientId は、待機中のリクエストを置き換える単位（利用者ごと）
+   */
+  async reverse(input: { lat: number; lng: number }, clientId: string): Promise<ReverseGeocodeResponse> {
     const lat = roundCoordinate(input.lat);
     const lng = roundCoordinate(input.lng);
     const key = cacheKey({ provider: this.geocoder.id, lat, lng, language: LANGUAGE });
@@ -36,7 +43,7 @@ export class GeocodeService {
     if (cached) return { address: cached.address, lat, lng };
 
     const address = await this.gate
-      .run(() => this.geocoder.reverse({ lat, lng, language: LANGUAGE }))
+      .run(clientId, () => this.geocoder.reverse({ lat, lng, language: LANGUAGE }))
       .catch((error: unknown) => {
         throw toAppException(error);
       });
