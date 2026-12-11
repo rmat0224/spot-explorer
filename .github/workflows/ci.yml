@@ -33,9 +33,21 @@ jobs:
       - run: pnpm test
 
   smoke:
-    name: docker compose up のスモークテスト
+    name: docker compose up のスモークテストと E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: SMOKE_DOWN=1 bash scripts/smoke.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      # 起動したまま E2E を続けて実行する（逆ジオコーディングはテスト用の取得元）
+      - run: bash scripts/smoke.sh
+      - run: pnpm install --frozen-lockfile --filter e2e
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter e2e test:e2e
+      - name: 片付け
+        if: always()
+        run: docker compose down -v --remove-orphans
