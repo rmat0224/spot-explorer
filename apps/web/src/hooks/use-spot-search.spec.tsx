@@ -155,7 +155,7 @@ describe("useSpotSearch（検索の制御）", () => {
 
   it("検索に失敗したら、エラーの状態とエラーコードを返す", async () => {
     const search = vi.fn<SearchSpots>(async () => {
-      throw Object.assign(new Error("x"), { code: "API_UNAVAILABLE" });
+      throw Object.assign(new Error("x"), { code: "INTERNAL_ERROR", referenceId: "ref-9" });
     });
     const { result } = setup(search);
     await act(async () => {
@@ -163,6 +163,7 @@ describe("useSpotSearch（検索の制御）", () => {
     });
 
     expect(result.current.status).toBe("error");
-    expect(result.current.errorCode).toBe("API_UNAVAILABLE");
+    expect(result.current.errorCode).toBe("INTERNAL_ERROR");
+    expect(result.current.errorReferenceId).toBe("ref-9");
   });
 });
