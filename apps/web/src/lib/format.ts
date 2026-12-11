@@ -5,6 +5,9 @@ const kilometers = new Intl.NumberFormat("ja-JP", { style: "unit", unit: "kilome
 /** キロメートルの表示（検索半径など） */
 export const formatKilometers = (km: number): string => kilometers.format(km);
 
-/** 距離の表示（1 km 未満はメートル、それ以上はキロメートル） */
+/**
+ * 距離の表示（1 km 未満はメートル、それ以上はキロメートル）。
+ * メートルは整数に丸めて表示するため、丸めた後の値で判定する（999.5 m を「1,000 m」にしない）
+ */
 export const formatDistance = (distanceMeters: number): string =>
-  distanceMeters < 1000 ? meters.format(distanceMeters) : kilometers.format(distanceMeters / 1000);
+  Math.round(distanceMeters) < 1000 ? meters.format(distanceMeters) : kilometers.format(distanceMeters / 1000);
