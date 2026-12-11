@@ -22,6 +22,8 @@ WORKDIR /app
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
+# 起動時に取り込むシードデータ（SEED_CSV_PATH で差し替え可能）
+COPY --chown=node:node apps/api/data ./data
 USER node
 EXPOSE 3000
 CMD ["node", "--enable-source-maps", "dist/main.js"]

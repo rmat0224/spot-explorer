@@ -21,6 +21,11 @@ body="$(curl -fsS "http://localhost:${API_PORT}/health")"
 echo "    ${body}"
 [[ "${body}" == '{"status":"ok","database":"ok"}' ]] || { echo "API の応答が想定と異なります"; exit 1; }
 
+echo "==> API: GET /imports/latest（起動時にシードデータが取り込まれている）"
+latest="$(curl -fsS "http://localhost:${API_PORT}/imports/latest")"
+echo "    ${latest}"
+[[ "${latest}" == *'"status":"succeeded"'* && "${latest}" == *'"importedRows":200'* ]] || { echo "シードデータの取り込み結果が想定と異なります"; exit 1; }
+
 echo "==> Web: GET /"
 curl -fsS -o /dev/null "http://localhost:${WEB_PORT}/"
 echo "    200 OK"
