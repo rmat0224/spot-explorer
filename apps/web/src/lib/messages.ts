@@ -33,7 +33,11 @@ export const messages = {
       `データ ${total} 件中 ${skipped} 件を取り込めませんでした（不正な行をスキップしました）`,
     importFailed: (reason: string) =>
       `最新データの取り込みに失敗しました（${reason}）。前回取り込んだデータがあれば、そのデータを表示しています`,
+    errorCode: "エラーコード",
     referenceId: "参照 ID",
+    importDetail: (code: string | undefined, referenceId: string) =>
+      [code && `エラーコード: ${code}`, `参照 ID: ${referenceId}`].filter(Boolean).join(" ／ "),
+    copyFailed: "コピーできませんでした。参照 ID を手で控えてください",
     copy: "コピー",
     copied: "コピーしました",
   },
