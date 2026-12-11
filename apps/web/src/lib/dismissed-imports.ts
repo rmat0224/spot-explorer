@@ -13,5 +13,9 @@ export const loadDismissedImports = (): string[] => {
 
 export const rememberDismissedImport = (referenceId: string): void => {
   const ids = loadDismissedImports().filter((id) => id !== referenceId);
-  localStorage.setItem(KEY, JSON.stringify([...ids, referenceId].slice(-MAX)));
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...ids, referenceId].slice(-MAX)));
+  } catch {
+    // ストレージが無効・容量超過でも、次回もう一度表示されるだけなので無視する
+  }
 };
