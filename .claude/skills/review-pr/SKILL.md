@@ -1,0 +1,144 @@
+---
+name: review-pr
+description: PR 番号を受け取り、PR を取得してレビューし、GitHub にインラインコメント付きのレビューを投稿する。確実な指摘は自動で投稿し、判断が割れるものだけユーザーに確認する。
+argument-hint: "<PR番号> [--dry-run]"
+disable-model-invocation: true
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api:*), Bash(git fetch:*), Bash(git show:*), Read, Grep, Glob, AskUserQuestion
+---
+
+# /review-pr
+
+引数: `$ARGUMENTS`
+
+PR をレビューし、1 つの GitHub レビュー（インラインコメント付き）として投稿する。
+
+## 前提となる運用
+
+- 実装はクラウド側の Claude セッションが担当し、PR もそこから作られる。ローカルには PR のブランチが無い前提で動く。
+- 投稿したコメントは **実装担当のエージェントが読んで修正する**。人間向けの感想ではなく、そのまま作業指示として使える書き方にする。
+
+## 1. 引数チェック
+
+- `$ARGUMENTS` から PR 番号（正の整数、先頭の `#` は除去）と `--dry-run` フラグを取り出す。
+- PR 番号が無い・数字でない場合は、次を表示して終了する:
+  `使い方: /review-pr <PR番号> [--dry-run]`
+
+## 2. PR を取得する
+
+次を実行する（`N` は PR 番号）。互いに独立なので並列でよい。
+
+```bash
+gh pr view N --json number,title,body,author,state,isDraft,headRefOid,baseRefName,url,files
+gh pr diff N
+gh api user --jq .login
+gh api repos/{owner}/{repo}/pulls/N/comments --paginate
+gh api repos/{owner}/{repo}/pulls/N/reviews --paginate
+```
+
+- `state` が `CLOSED` / `MERGED` の場合は、続行するかを AskUserQuestion で聞く。
+- 既存のレビューコメントと同じ内容の指摘は出さない（未解決のまま残っているものは、総評で「未対応」として触れてよい）。
+- 差分の前後の文脈が必要なときは、作業ツリーを変えずに読む:
+
+  ```bash
+  git fetch origin pull/N/head
+  git show FETCH_HEAD:<path>
+  ```
+
+  `git checkout` / `git switch` / `git reset` はしない。
+
+## 3. レビューする
+
+変更されたファイルを中心に、次の観点で見る。推測ではなく、コードを読んで確かめた指摘だけを残す。
+
+1. **正しさ**: バグ、境界値、null/undefined、エラー処理、非同期の扱い、トランザクション、競合。
+2. **プロジェクトの決定事項**: 関係する ADR を読んで、反していないかを見る。
+   - `docs/decisions/0001-design-principles.md`（設計方針）
+   - `docs/decisions/0003-errors-and-notification.md` と `docs/error-codes.md`（エラー形式・エラーコード）
+   - `docs/decisions/0006-tech-stack-and-dev-foundation.md`（技術選定・コーディング規約・スマートフォン対応）
+   - `docs/decisions/0007-i18n.md`（多言語化）
+   - その他、変更内容に関係する `docs/decisions/*.md`
+3. **テスト**: `docs/construction/test-list.md` の該当項目に対応するテストが追加・更新されているか。作業単位は `docs/construction/work-units.md` を参照。
+4. **セキュリティ**: 秘密情報のコミット、入力検証の漏れ、インジェクション。
+5. **CI**: `pnpm lint` / `pnpm typecheck` / `pnpm test` / `scripts/smoke.sh` を壊しそうな変更。
+6. **PR の説明との食い違い**: 説明に書いてあるのに実装されていない、またはその逆。
+
+## 4. 指摘を分類して書く
+
+各指摘に次の 2 つを付ける。
+
+- **重要度**: `must`（直さないとマージできない） / `should`（直すべき） / `nit`（細かい点・対応任意）
+- **確度**: `確実`（コードと ADR から一意に言える） / `判断が要る`（設計判断や仕様の解釈が割れる、意図が読めない）
+
+コメント本文の書き方（実装エージェントが読む前提）:
+
+- 先頭に `[must]` / `[should]` / `[nit]` を付ける。
+- 1 コメントにつき論点は 1 つ。
+- 「問題 → 理由 → 直し方」の順に日本語で書く。直し方は **何をどう変えれば完了か** が分かるように具体的に書く。「検討してください」のような曖昧な書き方はしない。
+- 根拠が ADR やテストリストにあるときは、そのパスを示す（例: `docs/decisions/0003-errors-and-notification.md` の「決定」）。
+- 直し方が数行で済むときは ```` ```suggestion ```` ブロックを使う。
+- `nit` には「（対応任意）」と書き添える。
+
+## 5. 判断が要るものだけ確認する
+
+- **確度が `確実` の指摘は確認せずに投稿対象にする。**
+- **確度が `判断が要る` の指摘** は、AskUserQuestion で 1 件ずつ聞く（1 回に最大 4 問。多ければ複数回に分ける）。質問文には、ファイル:行、指摘の要約、判断が割れる理由を入れる。選択肢:
+  - 投稿する
+  - 質問の形にして投稿する（実装エージェントに意図の説明を求める）
+  - 投稿しない
+- **レビューの種別（event）**:
+  - PR の作者が `gh api user` のログインと同じ場合は、GitHub の制約で `COMMENT` に固定する（質問しない）。クラウド側の実装は自分のアカウントで PR を作るので、通常はこれになる。
+  - それ以外の場合、`must` があれば `REQUEST_CHANGES`、無ければ `COMMENT` を既定にする。`APPROVE` にするかどうかは必ずユーザーに聞く。
+- 指摘が 1 件も無い場合は、投稿するか（「問題なし」の COMMENT、または APPROVE）をユーザーに聞く。
+
+## 6. 投稿する
+
+指摘をすべてまとめて、1 つのレビューとして投稿する。
+
+1. コメントを付ける行が、`gh pr diff` のハンクの範囲内（新しい側の行番号）にあるかを確かめる。範囲外の指摘はインラインにせず、レビュー本文に回す。
+2. スクラッチパッドのディレクトリに payload の JSON を書く:
+
+   ```json
+   {
+     "commit_id": "<headRefOid>",
+     "event": "COMMENT",
+     "body": "<レビュー本文>",
+     "comments": [
+       { "path": "apps/api/src/foo.ts", "line": 42, "side": "RIGHT", "body": "[must] ..." },
+       { "path": "apps/api/src/bar.ts", "start_line": 10, "start_side": "RIGHT", "line": 14, "side": "RIGHT", "body": "[should] ..." }
+     ]
+   }
+   ```
+
+   レビュー本文（`body`）の構成:
+
+   ```markdown
+   ## レビュー結果
+   <総評を 1〜3 行>
+
+   ## 対応チェックリスト
+   - [ ] [must] `path:line` 要約
+   - [ ] [should] `path:line` 要約
+   - [ ] [nit] `path:line` 要約（対応任意）
+
+   ## 差分外の指摘
+   <インラインにできなかった指摘。無ければこの見出しごと省く>
+   ```
+
+   チェックリストは must → should → nit の順に並べ、実装エージェントが上から順に対応できるようにする。
+
+3. `--dry-run` の場合は、payload を表示して投稿せずに終了する。
+4. そうでなければ投稿する:
+
+   ```bash
+   gh api repos/{owner}/{repo}/pulls/N/reviews --method POST --input <payload のパス>
+   ```
+
+5. `422`（行が差分の範囲外など）で失敗したら、エラーに出たコメントをレビュー本文の「差分外の指摘」に移して、1 回だけ再送する。それでも失敗したら、エラーの内容をそのままユーザーに伝えて止める。
+
+## 7. 報告する
+
+短く返す:
+
+- 投稿したレビューの URL（レスポンスの `html_url`）と種別（event）
+- 件数（must / should / nit）
+- 投稿しなかった指摘があれば、その一覧と理由
