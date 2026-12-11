@@ -3,14 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm copy:maplibre-worker && next dev",
+    "build": "pnpm copy:maplibre-worker && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "generate:api": "openapi-typescript ../api/openapi.json -o src/lib/api/schema.d.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "copy:maplibre-worker": "node scripts/copy-maplibre-worker.mjs"
   },
   "dependencies": {
     "@turf/circle": "^7.5.1",
