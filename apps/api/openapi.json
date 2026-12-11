@@ -242,8 +242,15 @@
           },
           "errorCode": {
             "type": "string",
+            "enum": [
+              "IMPORT_FILE_UNREADABLE",
+              "IMPORT_HEADER_INVALID",
+              "IMPORT_CSV_MALFORMED",
+              "IMPORT_NO_VALID_ROWS",
+              "IMPORT_UNEXPECTED"
+            ],
             "nullable": true,
-            "description": "致命的エラーのコード（IMPORT_*）。成功時は null"
+            "description": "致命的エラーのコード（IMPORT_*）。成功・一部スキップのときは null"
           },
           "totalRows": {
             "type": "number"

@@ -3,7 +3,7 @@ import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiProperty } from '@
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import { AppException } from '../errors/app-exception.ts';
-import { ErrorCode } from '../errors/error-codes.ts';
+import { ErrorCode, type ImportFatalCode } from '../errors/error-codes.ts';
 import { ErrorResponse } from '../errors/error-response.dto.ts';
 import { ImportRun, ImportStatus } from './import-run.entity.ts';
 
@@ -14,8 +14,12 @@ export class LatestImportResponse {
   @ApiProperty({ enum: Object.values(ImportStatus) })
   status: ImportStatus;
 
-  @ApiProperty({ type: String, nullable: true, description: '致命的エラーのコード（IMPORT_*）。成功時は null' })
-  errorCode: string | null;
+  @ApiProperty({
+    enum: Object.values(ErrorCode).filter((code) => code.startsWith('IMPORT_')),
+    nullable: true,
+    description: '致命的エラーのコード（IMPORT_*）。成功・一部スキップのときは null',
+  })
+  errorCode: ImportFatalCode | null;
 
   @ApiProperty()
   totalRows: number;
@@ -50,7 +54,7 @@ export class ImportsController {
     return {
       referenceId: run.id,
       status: run.status,
-      errorCode: run.errorCode,
+      errorCode: run.errorCode as ImportFatalCode | null,
       totalRows: run.totalRows,
       importedRows: run.importedRows,
       skippedRows: run.skippedRows,
